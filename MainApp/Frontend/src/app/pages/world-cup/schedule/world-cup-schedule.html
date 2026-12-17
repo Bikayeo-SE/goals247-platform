@@ -1,0 +1,55 @@
+<div class="flex flex-col gap-8">
+  <div class="glass-panel rounded-2xl p-5 md:p-6 border border-ink/10">
+    <div class="flex flex-col md:flex-row md:items-end gap-4">
+      <div class="flex-1">
+        <div class="text-[10px] tracking-[0.35em] uppercase text-ink/60 font-bold">{{ 'world_cup.section.schedule' | translate }}</div>
+        <h2 class="text-2xl md:text-3xl font-bold mt-2">{{ 'world_cup.tab.schedule' | translate }}</h2>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3">
+        <div *ngIf="availableGroups().length > 0">
+          <label class="block text-[10px] text-ink/55 font-bold tracking-widest uppercase mb-2">{{ 'world_cup.group' | translate }}</label>
+          <select [ngModel]="selectedGroup()" (ngModelChange)="onGroupChange($event)" class="w-full sm:w-44 bg-transparent border-b border-ink/20 text-ink px-2 py-2 focus:ring-0 focus:border-ink text-sm font-mono transition-colors">
+            <option value="">{{ 'home.all' | translate }}</option>
+            <option *ngFor="let g of availableGroups()" [value]="g">{{ g }}</option>
+          </select>
+        </div>
+        <div *ngIf="availableTeams().length > 0">
+          <label class="block text-[10px] text-ink/55 font-bold tracking-widest uppercase mb-2">{{ 'world_cup.team' | translate }}</label>
+          <select [ngModel]="selectedTeamId()" (ngModelChange)="selectedTeamId.set($event * 1)" class="w-full sm:w-52 bg-transparent border-b border-ink/20 text-ink px-2 py-2 focus:ring-0 focus:border-ink text-sm font-mono transition-colors">
+            <option [value]="0">{{ 'home.all' | translate }}</option>
+            <option *ngFor="let t of availableTeams()" [value]="t.id">{{ t.name }}</option>
+          </select>
+        </div>
+        <div *ngIf="availableRounds().length > 0">
+          <label class="block text-[10px] text-ink/55 font-bold tracking-widest uppercase mb-2">{{ 'world_cup.round' | translate }}</label>
+          <select [ngModel]="selectedRound()" (ngModelChange)="selectedRound.set($event)" class="w-full sm:w-52 bg-transparent border-b border-ink/20 text-ink px-2 py-2 focus:ring-0 focus:border-ink text-sm font-mono transition-colors">
+            <option value="">{{ 'world_cup.all_rounds' | translate }}</option>
+            <option *ngFor="let r of availableRounds()" [value]="r">{{ r }}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="loading()" class="flex flex-col items-center justify-center py-16 opacity-70">
+    <div class="w-8 h-8 border-2 border-t-ink border-ink/20 rounded-full animate-spin mb-4"></div>
+    <span class="text-xs uppercase tracking-widest">{{ 'home.syncing' | translate }}</span>
+  </div>
+
+  <div *ngIf="!loading() && groups().length === 0" class="glass-panel rounded-2xl p-10 text-center text-ink/55 font-score tracking-widest uppercase">
+    {{ 'world_cup.no_matches_range' | translate }}
+  </div>
+
+  <div class="space-y-10" *ngIf="!loading() && groups().length > 0">
+    <section *ngFor="let g of groups()" class="glass-panel rounded-2xl overflow-hidden border border-ink/10">
+      <div class="px-5 md:px-6 py-4 border-b border-ink/10 flex items-center justify-between">
+        <div class="font-bold tracking-wide uppercase text-ink/80">{{ g.label }}</div>
+        <div class="text-xs text-ink/45 font-bold tracking-widest uppercase">{{ g.matches.length }} {{ 'world_cup.matches' | translate }}</div>
+      </div>
+      <div class="border-t border-ink/10">
+        <app-match-card *ngFor="let m of g.matches" [match]="m" [isUpcoming]="isUpcoming(m)" [now]="now()"></app-match-card>
+      </div>
+    </section>
+  </div>
+</div>

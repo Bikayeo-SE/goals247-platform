@@ -1,0 +1,72 @@
+<div class="min-h-screen pb-24 px-4 md:px-8 max-w-5xl mx-auto page-top-pad">
+  <div class="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
+    <div>
+      <h1 class="text-4xl md:text-5xl font-score font-bold uppercase tracking-tight text-ink mb-2">{{ 'oracle.title' | translate }}</h1>
+      <p class="text-ink/60 text-sm tracking-wide">{{ 'oracle.subtitle' | translate }}</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="text-xs text-ink/55 tracking-widest uppercase">
+        {{ 'oracle.last_updated' | translate }}: <span class="text-ink/80 font-mono">{{ formatUtc(lastUpdated()) }}</span>
+      </div>
+      <button (click)="refresh()" class="px-5 py-2 bg-ink text-brand text-xs font-bold tracking-widest uppercase hover:bg-ink/90 transition-colors rounded-full">
+        {{ 'oracle.refresh' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="oracleService.loading()" class="flex flex-col items-center justify-center py-20 opacity-50">
+    <div class="w-8 h-8 border-2 border-t-ink border-ink/20 rounded-full animate-spin mb-4"></div>
+    <span class="text-xs uppercase tracking-widest">{{ 'common.loading' | translate }}</span>
+  </div>
+
+  <div *ngIf="oracleService.error()" class="text-center py-10 text-accent font-score text-xl tracking-wide uppercase">
+    {{ oracleService.error() }}
+  </div>
+
+  <div *ngIf="!oracleService.loading() && !oracleService.error() && items().length === 0" class="text-center py-20">
+    <p class="text-ink/45 text-sm tracking-widest uppercase">{{ 'oracle.no_data' | translate }}</p>
+  </div>
+
+  <div *ngIf="!oracleService.loading() && !oracleService.error() && items().length > 0" class="space-y-3">
+    <a *ngFor="let it of items()" [routerLink]="['/oracle', it.fixtureId]" class="oracle-row oracle-row--link">
+      <div class="flex items-center gap-3 min-w-0">
+        <span *ngIf="it.leagueLogo" class="logo-plate w-6 h-6 p-1">
+          <img [src]="it.leagueLogo" class="logo-safe opacity-90">
+        </span>
+        <div class="min-w-0">
+          <div class="text-[11px] uppercase tracking-widest text-ink/70 truncate">{{ it.leagueName }}</div>
+          <div class="text-[11px] font-mono text-ink/45">{{ formatUtc(it.kickoffUtc) }}</div>
+        </div>
+      </div>
+
+      <div class="oracle-row__match flex items-center justify-center gap-3">
+        <div class="flex items-center gap-2 min-w-0 cursor-pointer hover:text-live transition-colors" (click)="goTeam($event, it.homeTeamId)">
+          <img *ngIf="it.homeTeamLogo" [src]="it.homeTeamLogo" class="w-6 h-6 object-contain logo-safe">
+            <div class="oracle-team-name text-sm font-bold tracking-wide text-ink truncate max-w-[140px] md:max-w-[220px]">{{ it.homeTeamName }}</div>
+        </div>
+        <div class="score-pill">
+            <span class="font-score text-ink">{{ it.predictedFullTimeHome ?? '-' }}</span>
+            <span class="text-ink/30 mx-1">:</span>
+            <span class="font-score text-ink">{{ it.predictedFullTimeAway ?? '-' }}</span>
+        </div>
+        <div class="flex items-center gap-2 min-w-0 justify-end cursor-pointer hover:text-live transition-colors" (click)="goTeam($event, it.awayTeamId)">
+            <div class="oracle-team-name text-sm font-bold tracking-wide text-ink truncate max-w-[140px] md:max-w-[220px] text-right">{{ it.awayTeamName }}</div>
+          <img *ngIf="it.awayTeamLogo" [src]="it.awayTeamLogo" class="w-6 h-6 object-contain logo-safe">
+        </div>
+      </div>
+
+      <div class="oracle-row__badges flex items-center justify-end gap-2">
+        <div *ngIf="it.consensus" class="confidence-chip" [attr.data-level]="it.consensus.confidenceLabel">
+          {{ ('oracle.confidence.' + it.consensus.confidenceLabel) | translate }} {{ confidencePercent(it.consensus.confidenceScore) }}%
+        </div>
+        <div class="winner-chip" [class.winner-chip--empty]="!it.predictedWinner">
+          {{ it.predictedWinner === 'Draw' ? ('oracle.draw' | translate) : (it.predictedWinner || ('oracle.unknown' | translate)) }}
+        </div>
+      </div>
+    </a>
+
+    <div class="pt-6 text-[11px] tracking-widest uppercase text-ink/45">
+      {{ 'oracle.note_overview' | translate }}
+    </div>
+  </div>
+</div>

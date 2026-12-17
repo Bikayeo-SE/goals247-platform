@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  srs:
+    image: ossrs/srs:5
+    container_name: goals247_srs
+    restart: always
+    network_mode: host
+    volumes:
+      - /opt/srs/conf/srs.conf:/usr/local/srs/conf/srs.conf:ro
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  coturn:
+    image: coturn/coturn
+    container_name: goals247_coturn
+    restart: always
+    network_mode: host
+    environment:
+      - TURN_USERNAME=${TURN_USERNAME:-goals247}
+      - TURN_PASSWORD=${TURN_PASSWORD:-changeme}
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  tracker:
+    image: webtorrent/bittorrent-tracker
+    container_name: goals247_tracker
+    restart: always
+    network_mode: host
+    command: ['--port', '6969', '--trust-proxy']
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'

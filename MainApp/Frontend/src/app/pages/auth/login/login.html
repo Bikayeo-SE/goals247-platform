@@ -1,0 +1,35 @@
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-head">
+      <div class="auth-kicker">{{ 'auth.kicker' | translate }}</div>
+      <h1 class="auth-title">{{ 'auth.login' | translate }}</h1>
+      <p class="auth-sub">{{ 'auth.login_sub' | translate }}</p>
+    </div>
+
+    <div *ngIf="error()" class="auth-error">{{ (error() || '') | translate }}</div>
+
+    <form class="auth-form" (ngSubmit)="submit()">
+      <label class="auth-label">
+        <span>{{ 'auth.username' | translate }}</span>
+        <input class="auth-input" name="username" [ngModel]="username" (ngModelChange)="onUsernameChange($event)" required autocomplete="username" />
+        <span *ngIf="usernameInputError()" class="auth-field-error">{{ (usernameInputError() || '') | translate }}</span>
+      </label>
+
+      <label class="auth-label">
+        <span>{{ 'auth.password' | translate }}</span>
+        <input class="auth-input" type="password" name="password" [(ngModel)]="password" required autocomplete="current-password" />
+      </label>
+
+      <button class="auth-btn" type="submit" [disabled]="loading() || !isFormValid()">
+        {{ loading() ? ('auth.loading' | translate) : ('auth.login' | translate) }}
+      </button>
+    </form>
+
+    <div class="auth-foot">
+      <span>{{ 'auth.no_account' | translate }}</span>
+      <a [routerLink]="['/auth/register']" [queryParams]="{ returnUrl: (route.snapshot.queryParamMap.get('returnUrl') || '/') }">
+        {{ 'auth.register' | translate }}
+      </a>
+    </div>
+  </div>
+</div>

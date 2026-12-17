@@ -1,0 +1,232 @@
+<div class="min-h-screen pb-24">
+  <div *ngIf="loading()" class="flex flex-col items-center justify-center py-24 opacity-70">
+    <div class="w-8 h-8 border-2 border-t-ink border-ink/20 rounded-full animate-spin mb-4"></div>
+    <span class="text-xs uppercase tracking-widest">{{ 'home.syncing' | translate }}</span>
+  </div>
+
+  <div *ngIf="!loading() && error()" class="max-w-6xl mx-auto px-4 md:px-8 pt-20">
+    <div class="glass-panel border border-ink/10 p-8">
+      <div class="text-sm text-ink/70">{{ error() }}</div>
+      <button (click)="retry()" class="mt-6 px-6 py-2 bg-ink text-brand text-xs font-bold tracking-widest uppercase hover:bg-ink/90 transition-colors rounded-full">
+        {{ 'common.retry' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <ng-container *ngIf="!loading() && !error()">
+    <section class="relative w-full overflow-hidden">
+      <div class="absolute inset-0 bg-gradient-to-b from-brand/70 via-canvas/85 to-canvas"></div>
+      <img *ngIf="hero()" [src]="imageSrc(hero()!.id)" class="absolute inset-0 w-full h-full object-cover opacity-35 scale-105">
+      <div class="absolute inset-0 bg-gradient-to-b from-canvas/35 via-canvas/70 to-canvas"></div>
+
+      <div class="relative max-w-6xl mx-auto px-4 md:px-8 pt-20 md:pt-24 pb-12 md:pb-16">
+        <div class="text-[10px] tracking-[0.35em] uppercase text-ink/55 font-bold">{{ 'home.news' | translate }}</div>
+
+        <div *ngIf="!hero()" class="mt-10 glass-panel p-10 text-center text-ink/55 font-score tracking-widest uppercase">
+          {{ 'home.noData' | translate }}
+        </div>
+
+        <div *ngIf="hero()" class="mt-8 max-w-3xl">
+          <div class="text-xs text-ink/55 font-bold tracking-widest uppercase">{{ formatTime(hero()!.publishedAt) }}</div>
+          <!-- Vietnamese diacritics need a bit more line-height to avoid overlap -->
+          <h1 class="mt-4 text-4xl md:text-6xl font-score font-bold uppercase tracking-tight leading-[1.18] md:leading-[1.12]">
+            {{ hero()!.title }}
+          </h1>
+          <p class="mt-6 text-ink/75 text-base md:text-lg leading-relaxed line-clamp-4">
+            {{ hero()!.excerpt }}
+          </p>
+          <div class="mt-10 flex items-center gap-4">
+            <ng-container *ngIf="hero()!.status === 'done'; else heroOpenSource">
+              <a [routerLink]="['/news', hero()!.id]" class="px-7 py-3 bg-ink text-brand text-xs font-bold tracking-widest uppercase hover:bg-ink/90 transition-colors rounded-full">
+                {{ 'news.read' | translate }}
+              </a>
+            </ng-container>
+            <ng-template #heroOpenSource>
+              <a [href]="hero()!.url" target="_blank" rel="noopener" class="px-7 py-3 bg-ink text-brand text-xs font-bold tracking-widest uppercase hover:bg-ink/90 transition-colors rounded-full">
+                {{ 'news.open_source' | translate }}
+              </a>
+            </ng-template>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="max-w-6xl mx-auto px-4 md:px-8 py-12">
+      <div class="lg:grid lg:grid-cols-12 lg:gap-10">
+        <!-- Main -->
+        <div class="lg:col-span-8">
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
+            <button (click)="selectTag(null)" [ngClass]="selectedTag() === null ? 'bg-ink text-brand' : 'bg-surface text-ink border border-ink/10 hover:bg-brand/30'" class="shrink-0 px-4 py-2 text-[10px] font-bold tracking-widest uppercase transition-colors rounded-full">
+              {{ 'news.all' | translate }}
+            </button>
+            <button *ngFor="let t of tags()" (click)="selectTag(t)" [ngClass]="selectedTag() === t ? 'bg-live text-ink' : 'bg-live/10 text-live border border-live/25 hover:bg-live/15'" class="shrink-0 px-4 py-2 text-[10px] font-bold tracking-widest uppercase transition-colors rounded-full">
+              {{ t }}
+            </button>
+          </div>
+
+          <!-- Following quick rail (retention) -->
+          <div *ngIf="followedTeamIds().length > 0" class="mt-4 flex items-center justify-between gap-4">
+            <div class="text-[10px] tracking-[0.35em] uppercase text-ink/45 font-bold">{{ 'follow.following_teams' | translate }}</div>
+            <a routerLink="/teams" class="text-xs font-bold tracking-widest uppercase text-live hover:text-ink transition-colors">{{ 'follow.manage' | translate }}</a>
+          </div>
+          <div *ngIf="followedTeamIds().length > 0" class="mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-2">
+            <a *ngFor="let id of followedTeamIds()" [routerLink]="['/teams', id]" class="shrink-0 w-11 h-11 rounded-full bg-surface border border-ink/10 flex items-center justify-center hover:bg-brand/25 transition-colors focus-ring">
+              <span class="logo-plate logo-plate--round w-8 h-8 p-1.5">
+                <img [src]="'https://media.api-sports.io/football/teams/' + id + '.png'" class="logo-safe" alt="">
+              </span>
+            </a>
+          </div>
+
+          <div class="flex items-end justify-between gap-6">
+            <div>
+              <div class="text-[10px] tracking-[0.35em] uppercase text-ink/45 font-bold">{{ 'news.latest' | translate }}</div>
+              <h2 class="mt-3 text-2xl md:text-3xl font-bold tracking-tight">{{ 'news.latest_title' | translate }}</h2>
+            </div>
+          </div>
+
+          <div class="mt-8 divide-y divide-ink/10">
+            <ng-container *ngFor="let n of list(); let i = index">
+              <a *ngIf="n.status === 'done'; else openSourceRow" [routerLink]="['/news', n.id]" class="group flex gap-5 py-6">
+                <div class="w-24 h-24 md:w-32 md:h-24 bg-surface border border-ink/10 overflow-hidden shrink-0 rounded-lg">
+                  <img [src]="imageSrc(n.id)" class="w-full h-full object-cover opacity-95 group-hover:scale-105 transition-transform duration-500">
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-3 text-[10px] font-bold tracking-widest uppercase text-ink/45">
+                    <span class="text-live bg-live/10 border border-live/25 px-2 py-1 rounded-full">{{ (n.tags && n.tags.length > 0 ? n.tags[0] : 'news') }}</span>
+                    <span>{{ formatTime(n.publishedAt) }}</span>
+                  </div>
+                  <h3 class="mt-3 text-xl md:text-2xl font-bold leading-tight group-hover:underline decoration-ink/20 underline-offset-4">
+                    {{ n.title }}
+                  </h3>
+                  <p class="mt-3 text-sm text-ink/70 leading-relaxed line-clamp-2">{{ n.excerpt }}</p>
+                </div>
+              </a>
+              <ng-template #openSourceRow>
+                <a [href]="n.url" target="_blank" rel="noopener" class="group flex gap-5 py-6">
+                  <div class="w-24 h-24 md:w-32 md:h-24 bg-surface border border-ink/10 overflow-hidden shrink-0 rounded-lg">
+                    <img [src]="imageSrc(n.id)" class="w-full h-full object-cover opacity-95 group-hover:scale-105 transition-transform duration-500">
+                  </div>
+
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-3 text-[10px] font-bold tracking-widest uppercase text-ink/45">
+                      <span class="text-live bg-live/10 border border-live/25 px-2 py-1 rounded-full">{{ (n.tags && n.tags.length > 0 ? n.tags[0] : 'news') }}</span>
+                      <span>{{ formatTime(n.publishedAt) }}</span>
+                    </div>
+                    <h3 class="mt-3 text-xl md:text-2xl font-bold leading-tight group-hover:underline decoration-ink/20 underline-offset-4">
+                      {{ n.title }}
+                    </h3>
+                    <p class="mt-3 text-sm text-ink/70 leading-relaxed line-clamp-2">{{ n.excerpt }}</p>
+                  </div>
+                </a>
+              </ng-template>
+
+            </ng-container>
+          </div>
+
+          <div *ngIf="list().length === 0 && hero()" class="mt-10 text-center text-ink/45 text-xs tracking-widest uppercase">
+            {{ 'news.no_more' | translate }}
+          </div>
+
+          <div *ngIf="hasMore()" class="mt-10 flex justify-center">
+            <button (click)="loadMore()" [disabled]="loadingMore()" class="px-7 py-3 bg-surface border border-ink/10 text-ink text-xs font-bold tracking-widest uppercase hover:bg-brand/30 transition-colors disabled:opacity-40 rounded-full">
+              <span *ngIf="!loadingMore()">{{ 'news.load_more' | translate }}</span>
+              <span *ngIf="loadingMore()">{{ 'news.loading' | translate }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Rail (Desktop) -->
+        <aside class="hidden lg:block lg:col-span-4">
+          <div class="space-y-6 sticky top-28">
+            <div class="glass-panel p-5">
+              <div class="text-[10px] tracking-[0.35em] uppercase text-ink/45 font-bold">{{ 'home.matchday.kicker' | translate }}</div>
+              <div class="mt-2 text-lg font-bold tracking-tight text-ink">{{ 'home.matchday.title' | translate }}</div>
+              
+              <!-- Loading State -->
+              <div *ngIf="loadingMatches()" class="mt-4 flex items-center justify-center py-8 opacity-70">
+                <div class="w-5 h-5 border-2 border-t-ink border-ink/20 rounded-full animate-spin"></div>
+              </div>
+
+              <!-- Matches List -->
+              <div *ngIf="!loadingMatches() && upcomingMatches().length > 0" class="mt-4 space-y-4">
+                <a *ngFor="let match of upcomingMatches()" 
+                   [routerLink]="['/match', match.id]"
+                   class="group block p-3 bg-surface border border-ink/10 rounded-lg hover:border-ink/30 hover:bg-brand/25 transition-all cursor-pointer">
+                  
+                  <!-- Time and Status -->
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="text-[10px] text-ink/55 font-bold tracking-widest uppercase">
+                      {{ formatMatchTime(match.date) }}
+                    </div>
+                    <div class="flex items-center gap-1.5 text-accent">
+                      <div class="w-1 h-1 bg-accent rounded-full"></div>
+                      <span class="text-[9px] font-bold tracking-widest">{{ getCountdown(match.date) }}</span>
+                    </div>
+                  </div>
+
+                  <!-- League -->
+                  <div class="text-[10px] text-ink/45 font-bold tracking-widest uppercase mb-2 truncate">
+                    {{ match.leagueName }}
+                  </div>
+
+                  <!-- Home Team -->
+                  <div class="flex items-center gap-2 mb-2">
+                    <img [src]="'https://media.api-sports.io/football/teams/' + match.homeTeamId + '.png'" 
+                         class="w-5 h-5 object-contain shrink-0 logo-safe" alt="">
+                    <span class="text-sm font-medium text-ink truncate group-hover:text-live transition-colors">
+                      {{ match.homeTeamName }}
+                    </span>
+                    <span *ngIf="match.homeScore !== null" class="ml-auto text-lg font-score font-bold text-ink">
+                      {{ match.homeScore }}
+                    </span>
+                  </div>
+
+                  <!-- Away Team -->
+                  <div class="flex items-center gap-2 mb-2">
+                    <img [src]="'https://media.api-sports.io/football/teams/' + match.awayTeamId + '.png'" 
+                         class="w-5 h-5 object-contain shrink-0 logo-safe" alt="">
+                    <span class="text-sm font-medium text-ink truncate group-hover:text-live transition-colors">
+                      {{ match.awayTeamName }}
+                    </span>
+                    <span *ngIf="match.awayScore !== null" class="ml-auto text-lg font-score font-bold text-ink">
+                      {{ match.awayScore }}
+                    </span>
+                  </div>
+
+                  <!-- Stadium -->
+                  <div *ngIf="match.venueName" class="flex items-center gap-2 text-[10px] text-ink/55">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M3 3h2v2H3V3zm4 0h2v2H7V3zm4 0h2v2h-2V3zm4 0h2v2h-2V3zm4 0h2v2h-2V3zM3 7h18v2H3V7zm0 4h18v8H3v-8zm2 2v4h2v-4H5zm4 0v4h2v-4H9zm4 0v4h2v-4h-2zm4 0v4h2v-4h-2zM3 19h18v2H3v-2z"/>
+                    </svg>
+                    <span class="truncate font-medium">{{ match.venueName }}</span>
+                  </div>
+                </a>
+              </div>
+
+              <!-- No Matches State -->
+              <div *ngIf="!loadingMatches() && upcomingMatches().length === 0" class="mt-4 text-center text-ink/55 text-xs tracking-widest uppercase">
+                {{ 'home.no_upcoming_matches' | translate }}
+              </div>
+
+              <div class="mt-5 flex flex-wrap items-center gap-2">
+                <a
+                  routerLink="/matches"
+                  class="px-4 py-2 bg-ink text-brand text-[10px] font-bold tracking-widest uppercase hover:bg-ink/90 transition-colors rounded-full focus-ring"
+                >
+                  {{ 'home.matchday.cta.matches' | translate }}
+                </a>
+                <a
+                  routerLink="/teams"
+                  class="px-4 py-2 bg-surface border border-ink/10 text-ink text-[10px] font-bold tracking-widest uppercase hover:bg-brand/30 transition-colors rounded-full focus-ring"
+                >
+                  {{ 'home.matchday.cta.teams' | translate }}
+                </a>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </ng-container>
+</div>

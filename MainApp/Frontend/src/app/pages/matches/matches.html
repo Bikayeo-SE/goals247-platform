@@ -1,0 +1,178 @@
+<div class="min-h-screen pb-10 px-4 md:px-8 max-w-5xl mx-auto page-top-pad">
+  <!-- Header & Controls -->
+  <div class="mb-12">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+      <div>
+        <h1 class="text-4xl md:text-5xl font-score font-bold uppercase tracking-tight text-ink mb-2">{{ 'home.fixtures' | translate }}</h1>
+        <p class="text-ink/60 text-sm tracking-wide">{{ 'home.live_updates' | translate }}</p>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex overflow-x-auto whitespace-nowrap no-scrollbar items-center gap-2 border-b border-ink/10 pb-1">
+      <button (click)="selectTab(0)" [ngClass]="{'text-live border-b-2 border-live': activeTab === 0, 'text-ink/55 hover:text-ink/80 border-b-2 border-transparent': activeTab !== 0}" class="px-6 py-3 text-sm font-bold tracking-widest uppercase transition-colors flex items-center gap-2 shrink-0">
+        <span *ngIf="activeTab === 0" class="w-1.5 h-1.5 bg-live rounded-full animate-pulse"></span>
+        {{ 'home.ongoing' | translate }}
+      </button>
+      <button (click)="selectTab(1)" [ngClass]="{'text-live border-b-2 border-live': activeTab === 1, 'text-ink/55 hover:text-ink/80 border-b-2 border-transparent': activeTab !== 1}" class="px-6 py-3 text-sm font-bold tracking-widest uppercase transition-colors shrink-0">{{ 'home.yesterday' | translate }}</button>
+      <button (click)="selectTab(2)" [ngClass]="{'text-live border-b-2 border-live': activeTab === 2, 'text-ink/55 hover:text-ink/80 border-b-2 border-transparent': activeTab !== 2}" class="px-6 py-3 text-sm font-bold tracking-widest uppercase transition-colors shrink-0">{{ 'home.today' | translate }}</button>
+      <button (click)="selectTab(3)" [ngClass]="{'text-live border-b-2 border-live': activeTab === 3, 'text-ink/55 hover:text-ink/80 border-b-2 border-transparent': activeTab !== 3}" class="px-6 py-3 text-sm font-bold tracking-widest uppercase transition-colors shrink-0">{{ 'home.tomorrow' | translate }}</button>
+      <button (click)="selectTab(4)" [ngClass]="{'text-live border-b-2 border-live': activeTab === 4, 'text-ink/55 hover:text-ink/80 border-b-2 border-transparent': activeTab !== 4}" class="px-6 py-3 text-sm font-bold tracking-widest uppercase transition-colors shrink-0">{{ 'home.other_days' | translate }}</button>
+    </div>
+
+    <!-- Date Range Picker for Tab 4 -->
+    <div *ngIf="activeTab === 4" class="mt-6 flex flex-col md:flex-row items-end gap-4 p-6 bg-surface border border-ink/10 animate-fade-in-up rounded-xl">
+      <div class="w-full md:w-auto">
+        <label class="block text-[10px] text-ink/55 font-bold tracking-widest uppercase mb-2">{{ 'home.from_date' | translate }}</label>
+        <input type="date" [(ngModel)]="customStartDate" class="w-full md:w-48 bg-transparent border-b border-ink/20 text-ink px-2 py-2 focus:ring-0 focus:border-ink text-sm font-mono transition-colors">
+      </div>
+      <div class="w-full md:w-auto">
+        <label class="block text-[10px] text-ink/55 font-bold tracking-widest uppercase mb-2">{{ 'home.to_date' | translate }}</label>
+        <input type="date" [(ngModel)]="customEndDate" class="w-full md:w-48 bg-transparent border-b border-ink/20 text-ink px-2 py-2 focus:ring-0 focus:border-ink text-sm font-mono transition-colors">
+      </div>
+      <button (click)="filterCustomDate()" class="w-full md:w-auto px-8 py-2.5 bg-ink text-brand text-sm font-bold tracking-widest uppercase hover:bg-ink/90 transition-colors rounded-full">{{ 'home.filter' | translate }}</button>
+    </div>
+
+    <!-- League Filter -->
+    <div class="mt-6 flex justify-end">
+      <div class="relative w-full md:w-64">
+        <select [ngModel]="selectedLeagueId()" (ngModelChange)="onLeagueChange($event)" class="league-filter w-full bg-surface border border-ink/10 text-ink text-sm rounded-none focus:ring-0 focus:border-ink/30 px-4 py-3 appearance-none font-medium tracking-wide uppercase cursor-pointer transition-colors hover:bg-brand/30 focus-ring">
+          <option value="ALL">{{ 'home.all_leagues' | translate }}</option>
+          <option *ngFor="let lg of availableLeagues()" [value]="lg.id">{{ lg.name }}</option>
+        </select>
+        <!-- Custom arrow -->
+        <div class="absolute inset-y-0 right-4 flex items-center pointer-events-none">
+          <svg class="w-4 h-4 text-ink/45" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- States -->
+  <div *ngIf="matchService.loading()" class="flex flex-col items-center justify-center py-20 opacity-50">
+    <div class="w-8 h-8 border-2 border-t-ink border-ink/20 rounded-full animate-spin mb-4"></div>
+    <span class="text-xs uppercase tracking-widest">{{ 'home.syncing' | translate }}</span>
+  </div>
+
+  <div *ngIf="matchService.error()" class="text-center py-10 text-accent font-score text-xl tracking-wide uppercase">
+    {{ matchService.error() }}
+  </div>
+
+  <div *ngIf="!matchService.loading() && !matchService.error() && filteredMatches().length === 0" class="text-center py-20">
+    <p class="text-ink/45 text-sm tracking-widest uppercase">{{ 'home.no_match_data' | translate }}</p>
+  </div>
+
+  <!-- MATCH LISTS -->
+  <div class="space-y-16 pb-20" *ngIf="!matchService.loading() && !matchService.error()">
+    
+    <!-- LIVE TAB (activeTab === 0) -->
+    <ng-container *ngIf="activeTab === 0">
+      <div *ngIf="liveGroups().length > 0; else noLiveMatches" class="space-y-8 animate-fade-in-up">
+        <div class="flex items-center gap-3 border-b border-live/30 pb-3">
+          <div class="w-2 h-2 bg-live rounded-full animate-pulse"></div>
+          <h2 class="text-sm font-bold tracking-widest uppercase text-live">{{ 'home.all_ongoing' | translate }}</h2>
+        </div>
+        
+        <div *ngFor="let group of liveGroups()">
+          <div class="flex items-center space-x-4 mb-4">
+            <img [src]="group.leagueLogo" class="w-6 h-6 object-contain logo-safe">
+            <h3 class="text-xs font-bold tracking-wider uppercase text-ink/70">{{ group.leagueName || ('common.unknown' | translate) }}</h3>
+          </div>
+          <div class="flex flex-col border-t border-ink/10">
+            <ng-container *ngFor="let match of group.matches">
+              <app-match-card [match]="match" [isUpcoming]="false" [now]="now()"></app-match-card>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+      
+      <ng-template #noLiveMatches>
+        <div class="text-center py-20">
+          <p class="text-ink/45 text-sm tracking-widest uppercase">{{ 'home.no_ongoing_now' | translate }}</p>
+        </div>
+      </ng-template>
+    </ng-container>
+
+    <!-- TODAY TAB (activeTab === 2) -->
+    <ng-container *ngIf="activeTab === 2">
+      
+      <!-- {{ 'home.ongoing' | translate }} -->
+      <div *ngIf="liveGroups().length > 0" class="space-y-8 animate-fade-in-up">
+        <div class="flex items-center gap-3 border-b border-live/30 pb-3">
+          <div class="w-2 h-2 bg-live rounded-full animate-pulse"></div>
+          <h2 class="text-sm font-bold tracking-widest uppercase text-live">{{ 'home.ongoing' | translate }}</h2>
+        </div>
+        
+        <div *ngFor="let group of liveGroups()">
+          <div class="flex items-center space-x-4 mb-4">
+            <img [src]="group.leagueLogo" class="w-6 h-6 object-contain logo-safe">
+            <h3 class="text-xs font-bold tracking-wider uppercase text-ink/70">{{ group.leagueName }}</h3>
+          </div>
+          <div class="flex flex-col border-t border-ink/10">
+            <ng-container *ngFor="let match of group.matches">
+              <app-match-card [match]="match" [isUpcoming]="false" [now]="now()"></app-match-card>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+
+      <!-- Starting soon (1 hour) -->
+      <div *ngIf="upcoming1hGroups().length > 0" class="space-y-8 animate-fade-in-up mt-12">
+        <div class="flex items-center gap-3 border-b border-accent/30 pb-3">
+          <div class="w-2 h-2 bg-accent rounded-full animate-pulse"></div>
+          <h2 class="text-sm font-bold tracking-widest uppercase text-accent">{{ 'home.upcoming_1h' | translate }}</h2>
+        </div>
+        
+        <div *ngFor="let group of upcoming1hGroups()">
+          <div class="flex items-center space-x-4 mb-4">
+            <img [src]="group.leagueLogo" class="w-6 h-6 object-contain logo-safe">
+            <h3 class="text-xs font-bold tracking-wider uppercase text-ink/70">{{ group.leagueName }}</h3>
+          </div>
+          <div class="flex flex-col border-t border-ink/10">
+            <ng-container *ngFor="let match of group.matches">
+              <app-match-card [match]="match" [isUpcoming]="true" [now]="now()"></app-match-card>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+
+      <!-- Other matches -->
+      <div *ngIf="otherGroups().length > 0" class="space-y-8 animate-fade-in-up mt-12">
+        <div class="flex items-center gap-3 border-b border-ink/10 pb-3">
+          <h2 class="text-sm font-bold tracking-widest uppercase text-ink/55">{{ 'home.other_matches' | translate }}</h2>
+        </div>
+        
+        <div *ngFor="let group of otherGroups()">
+          <div class="flex items-center space-x-4 mb-4">
+            <img [src]="group.leagueLogo" class="w-6 h-6 object-contain logo-safe">
+            <h3 class="text-xs font-bold tracking-wider uppercase text-ink/70">{{ group.leagueName }}</h3>
+          </div>
+          <div class="flex flex-col border-t border-ink/10">
+            <ng-container *ngFor="let match of group.matches">
+              <app-match-card [match]="match" [isUpcoming]="false" [now]="now()"></app-match-card>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- OTHER TABS (activeTab === 1 || activeTab === 3 || activeTab === 4) -->
+    <ng-container *ngIf="activeTab === 1 || activeTab === 3 || activeTab === 4">
+      <div *ngFor="let group of regularGroups()" class="animate-fade-in-up">
+        <!-- League Header -->
+        <div class="flex items-center space-x-4 mb-6">
+          <img [src]="group.leagueLogo" alt="League Logo" class="w-8 h-8 object-contain logo-safe filter grayscale hover:grayscale-0 transition-all duration-500">
+          <h2 class="text-xl font-bold tracking-wide uppercase text-ink">{{ group.leagueName }}</h2>
+        </div>
+
+        <!-- Match List -->
+        <div class="flex flex-col border-t border-ink/10">
+          <ng-container *ngFor="let match of group.matches">
+            <app-match-card [match]="match" [isUpcoming]="false" [now]="now()"></app-match-card>
+          </ng-container>
+        </div>
+      </div>
+    </ng-container>
+
+  </div>
+</div>

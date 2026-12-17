@@ -1,0 +1,252 @@
+name: Build & Deploy StreamerPortal
+
+# Deployment is started by hand: this public copy has no cloud credentials.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  COMPOSE_DIR: /opt/streamerportal
+
+jobs:
+  build-and-push:
+    name: Build & Push Images
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - service: backend
+            context: ./StreamerPortal/Backend
+            file: ./StreamerPortal/Backend/Api/Dockerfile
+            image: streamerportal-backend
+          - service: frontend
+            context: ./StreamerPortal/Frontend
+            file: ./StreamerPortal/Frontend/Dockerfile
+            image: streamerportal-frontend
+    
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker meta
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+
+  deploy:
+    name: Deploy to Tencent CVM (Streamer Portal)
+    runs-on: ubuntu-latest
+    needs: [build-and-push]
+    environment: production
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate required variables
+        shell: bash
+        run: |
+          if [ -z "${{ vars.STREAMER_CVM_HOST }}" ]; then
+            echo "Missing vars.STREAMER_CVM_HOST"
+            exit 1
+          fi
+          if [ -z "${{ vars.STREAMER_CVM_SSH_PRIVATE_KEY }}" ]; then
+            echo "Missing vars.STREAMER_CVM_SSH_PRIVATE_KEY"
+            exit 1
+          fi
+
+      - name: Wait for SSH
+        shell: bash
+        run: |
+          host="${{ vars.STREAMER_CVM_HOST }}"
+          for i in {1..30}; do
+            if timeout 3 bash -c "</dev/tcp/$host/22" 2>/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+
+      - name: Deploy
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          ACTIONS_STEP_DEBUG: true
+          MONGO_ROOT_USERNAME: ${{ vars.MONGO_ROOT_USERNAME }}
+          MONGO_ROOT_PASSWORD: ${{ vars.MONGO_ROOT_PASSWORD }}
+          MONGO_APP_USERNAME: ${{ vars.MONGO_APP_USERNAME }}
+          MONGO_APP_PASSWORD: ${{ vars.MONGO_APP_PASSWORD }}
+          SEED_ADMIN_ENABLED: ${{ vars.SEED_ADMIN_ENABLED }}
+          SEED_ADMIN_USERNAME: ${{ vars.SEED_ADMIN_USERNAME }}
+          SEED_ADMIN_PASSWORD: ${{ vars.SEED_ADMIN_PASSWORD }}
+        with:
+          host: ${{ vars.STREAMER_CVM_HOST }}
+          username: ${{ vars.STREAMER_CVM_USER || 'ubuntu' }}
+          key: ${{ vars.STREAMER_CVM_SSH_PRIVATE_KEY }}
+          timeout: 60m
+          command_timeout: 60m
+          envs: ACTIONS_STEP_DEBUG,MONGO_ROOT_USERNAME,MONGO_ROOT_PASSWORD,MONGO_APP_USERNAME,MONGO_APP_PASSWORD,SEED_ADMIN_ENABLED,SEED_ADMIN_USERNAME,SEED_ADMIN_PASSWORD
+          script: |
+            set -euo pipefail
+            # 1. Prepare directory
+            WORK_DIR="/home/$USER/streamerportal"
+            mkdir -p $WORK_DIR
+
+            # MongoDB runs on the Goals247 CVM (uses GitHub Environment vars)
+            # Note: variables in the .env file are not exported to the shell, so set them explicitly here to avoid "unbound variable" while debugging.
+            # Prefer private IP for intra-VPC connectivity; fallback to public if not available.
+            MONGO_HOST="${{ vars.CVM_PRIVATE_IP }}"
+            if [ -z "${MONGO_HOST}" ]; then
+              MONGO_HOST="${{ vars.CVM_HOST }}"
+            fi
+            MONGO_PORT="27017"
+            
+            # 1.1 Write .env (DO NOT commit; generated from GitHub Environment secrets)
+            cat > $WORK_DIR/.env <<EOF
+            MONGO_HOST=${MONGO_HOST}
+            MONGO_PORT=${MONGO_PORT}
+            MONGO_ROOT_USERNAME=${MONGO_ROOT_USERNAME}
+            MONGO_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD}
+            MONGO_APP_USERNAME=${MONGO_APP_USERNAME}
+            MONGO_APP_PASSWORD=${MONGO_APP_PASSWORD}
+            SEED_ADMIN_ENABLED=${SEED_ADMIN_ENABLED}
+            SEED_ADMIN_USERNAME=${SEED_ADMIN_USERNAME}
+            SEED_ADMIN_PASSWORD=${SEED_ADMIN_PASSWORD}
+            EOF
+
+            echo "=== DEBUG: .env presence (no secret values) ==="
+            for k in MONGO_HOST MONGO_PORT MONGO_ROOT_USERNAME MONGO_ROOT_PASSWORD MONGO_APP_USERNAME MONGO_APP_PASSWORD SEED_ADMIN_ENABLED SEED_ADMIN_USERNAME SEED_ADMIN_PASSWORD; do
+              v="$(grep -E "^${k}=" "$WORK_DIR/.env" | head -n 1 | cut -d= -f2- || true)"
+              if [ -n "${v}" ]; then
+                echo "$k: set=yes len=${#v}"
+              else
+                echo "$k: set=no len=0"
+              fi
+            done
+
+            cat > $WORK_DIR/docker-compose.yml <<'EOF'
+            version: '3.8'
+
+            services:
+              backend:
+                image: ghcr.io/${{ github.repository_owner }}/streamerportal-backend:latest
+                container_name: streamerportal_backend
+                ports:
+                  - "5250:8080"
+                environment:
+                  - ASPNETCORE_ENVIRONMENT=Production
+                  - ASPNETCORE_URLS=http://+:8080
+                  - ConnectionStrings__MongoDb=mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@${MONGO_HOST}:${MONGO_PORT}/streamerPortal?authSource=admin
+                  - DatabaseName=streamerPortal
+                  - Goals247Mongo__DatabaseName=football247
+                  # Seed admin user in Production (optional). AdminUserSeeder runs by default only in Development.
+                  - SeedAdmin__Enabled=${SEED_ADMIN_ENABLED}
+                  - SeedAdmin__Username=${SEED_ADMIN_USERNAME}
+                  - SeedAdmin__Password=${SEED_ADMIN_PASSWORD}
+                restart: always
+
+              frontend:
+                image: ghcr.io/${{ github.repository_owner }}/streamerportal-frontend:latest
+                container_name: streamerportal_frontend
+                ports:
+                  - "80:80"
+                depends_on:
+                  - backend
+                restart: always
+            EOF
+
+            echo "=== DEBUG: docker-compose render (redacted) ==="
+            sudo docker compose --env-file "$WORK_DIR/.env" -f "$WORK_DIR/docker-compose.yml" config \
+              | grep -n "ConnectionStrings__MongoDb" \
+              | sed -E 's#mongodb://[^@]+@#mongodb://<redacted>@#g' \
+              || true
+
+            # 2. Install Docker using snap if not installed
+            if ! command -v docker &> /dev/null; then
+              echo "Docker not found. Installing Docker using snap..."
+              sudo snap install docker
+              sleep 5
+              sudo groupadd docker || true
+              sudo usermod -aG docker $USER
+              echo "Docker installed successfully via snap."
+            fi
+
+            # 3. Configure Docker Mirror Registry
+            echo "Configuring Docker Daemon..."
+            sudo mkdir -p /var/snap/docker/current/config
+            sudo tee /var/snap/docker/current/config/daemon.json > /dev/null <<'MIRROR_EOF'
+            {
+              "registry-mirrors": [
+                "https://mirror.ccs.tencentyun.com",
+                "https://docker.m.daocloud.net",
+                "https://dockerproxy.com"
+              ],
+              "max-concurrent-downloads": 1,
+              "max-concurrent-uploads": 1
+            }
+            MIRROR_EOF
+            sudo snap restart docker
+            sleep 10
+
+            # 4. Deploy
+            cd $WORK_DIR
+            echo "${{ secrets.GITHUB_TOKEN }}" | sudo docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+            
+            echo "Starting image pull with retry..."
+            for i in {1..10}; do
+              echo "Pulling images (Attempt $i/10)..."
+              sudo docker compose -f $WORK_DIR/docker-compose.yml pull && break || sleep 5
+            done
+            
+            echo "Starting containers..."
+            sudo docker compose -f $WORK_DIR/docker-compose.yml down --remove-orphans || true
+            sudo docker compose -f $WORK_DIR/docker-compose.yml up -d --remove-orphans
+            sleep 10
+            sudo docker compose -f $WORK_DIR/docker-compose.yml ps || sudo docker-compose -f $WORK_DIR/docker-compose.yml ps
+
+            echo "=== DEBUG: container env check (redacted) ==="
+            sudo docker inspect streamerportal_backend --format '{{range .Config.Env}}{{println .}}{{end}}' \
+              | grep -E '^ConnectionStrings__MongoDb=' \
+              | sed -E 's#mongodb://[^@]+@#mongodb://<redacted>@#g' \
+              || true
+
+            echo "=== DEBUG: tcp check to MongoDB (from Streamer CVM) ==="
+            if timeout 3 bash -c "</dev/tcp/${MONGO_HOST}/${MONGO_PORT}" 2>/dev/null; then
+              echo "TCP ${MONGO_HOST}:${MONGO_PORT} reachable: YES"
+            else
+              echo "TCP ${MONGO_HOST}:${MONGO_PORT} reachable: NO"
+            fi
+
+            echo "=== DEBUG: mongosh ping (from Streamer CVM) ==="
+            # Run the mongo client in a temporary container to ping (secrets are never printed to the log)
+            sudo docker run --rm mongo:7 mongosh "mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@${MONGO_HOST}:${MONGO_PORT}/admin?authSource=admin" --quiet --eval "db.runCommand({ping:1})" >/dev/null \
+              && echo "mongosh ping: OK" \
+              || echo "mongosh ping: FAIL"
+
+            echo "=== DEBUG: streamerportal_backend logs (tail) ==="
+            sudo docker logs streamerportal_backend --tail 200 || true
+
+            echo "=== CONTAINER LOGS ==="
+            sudo docker compose -f $WORK_DIR/docker-compose.yml logs --tail 150 || sudo docker-compose -f $WORK_DIR/docker-compose.yml logs --tail 150

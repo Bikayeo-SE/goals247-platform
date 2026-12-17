@@ -1,0 +1,75 @@
+<div class="livestream-guide-container">
+  <div class="breadcrumb">
+    <a routerLink="/livestream">&larr; Back to list</a>
+  </div>
+
+  <div class="content-wrapper">
+    <div class="main-content">
+      <h1 class="page-title">How to Livestream with OBS Studio</h1>
+      
+      <div class="guide-steps">
+        <section class="step">
+          <h2>1. Create a Livestream Room</h2>
+          <p>Enter a room name to create a new livestream room and get an RTMP URL for OBS.</p>
+          
+          <div class="create-room-box">
+            <div class="input-group">
+              <input type="text" [(ngModel)]="newRoomName" placeholder="Example: Champions League final..." (keyup.enter)="createRoom()" [disabled]="loading()">
+              <button (click)="createRoom()" [disabled]="loading()">
+                {{ loading() ? 'Creating...' : 'Create Room' }}
+              </button>
+            </div>
+            <p *ngIf="error()" class="error-text">{{ error() }}</p>
+          </div>
+
+          <div *ngIf="createdRoom() as room" class="room-credentials">
+            <div class="success-message">
+              <strong>Room created!</strong> Save the details below to set up OBS.
+            </div>
+            
+            <div class="credential-item">
+              <label>RTMP Server (Push URL):</label>
+              <div class="copy-box">
+                <input type="text" readonly [value]="room.push_url">
+                <button (click)="copyToClipboard(room.push_url)">Copy</button>
+              </div>
+            </div>
+
+            <div class="credential-item">
+              <label>Stream Key:</label>
+              <div class="copy-box">
+                <!-- Assumes push_url ends with the stream key; if the backend returns them combined, copy the whole value -->
+                <input type="text" readonly value="Taken from the Push URL (the part after rtmp://...)">
+              </div>
+              <p class="hint">Usually you paste the whole Push URL into "Server" and leave Stream Key empty, or split the URL yourself.</p>
+            </div>
+
+            <a [routerLink]="['/livestream', room.id]" class="view-room-btn">Preview room</a>
+          </div>
+        </section>
+
+        <section class="step">
+          <h2>2. Set Up OBS Studio</h2>
+          <ol>
+            <li>Open <strong>OBS Studio</strong>.</li>
+            <li>Go to <strong>Settings</strong> -> <strong>Stream</strong>.</li>
+            <li>Under <strong>Service</strong>, choose <strong>Custom</strong>.</li>
+            <li>Paste the <strong>Push URL</strong> you copied above into <strong>Server</strong>.</li>
+            <li>If the URL contains its own stream key (e.g. <code>rtmp://host/live/streamkey</code>), cut the <code>streamkey</code> part into <strong>Stream Key</strong> and paste the rest into Server. (If your setup supports it, paste everything into Server and leave Stream Key empty.)</li>
+            <li>Click <strong>OK</strong> to save the settings.</li>
+          </ol>
+        </section>
+
+        <section class="step">
+          <h2>3. Start Streaming</h2>
+          <ol>
+            <li>Add Sources in OBS such as Display Capture, Video or Game...</li>
+            <li>Click <strong>Start Streaming</strong>.</li>
+            <li>Check the status in the bottom-right corner of OBS (a green square means a good connection).</li>
+            <li>Go back to the room page to watch your live stream!</li>
+          </ol>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>

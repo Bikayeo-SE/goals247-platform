@@ -1,0 +1,82 @@
+<div class="min-h-screen pb-24">
+  <div class="max-w-6xl mx-auto px-4 md:px-8 pt-20">
+    <a routerLink="/" class="text-[10px] tracking-[0.35em] uppercase text-ink/55 font-bold hover:text-ink/80 transition-colors">
+      {{ 'news.back' | translate }}
+    </a>
+
+    <div class="mt-8 flex items-end justify-between gap-6">
+      <div>
+        <div class="text-[10px] tracking-[0.35em] uppercase text-ink/45 font-bold">{{ 'news.tag_title' | translate }}</div>
+        <h1 class="mt-3 text-3xl md:text-4xl font-score font-bold uppercase tracking-tight">{{ tag() }}</h1>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="loading()" class="flex flex-col items-center justify-center py-24 opacity-70">
+    <div class="w-8 h-8 border-2 border-t-ink border-ink/20 rounded-full animate-spin mb-4"></div>
+    <span class="text-xs uppercase tracking-widest">{{ 'home.syncing' | translate }}</span>
+  </div>
+
+  <div *ngIf="!loading() && error()" class="max-w-6xl mx-auto px-4 md:px-8 pt-10">
+    <div class="glass-panel border border-ink/10 p-8">
+      <div class="text-sm text-ink/70">{{ error() }}</div>
+      <button (click)="retry()" class="mt-6 px-6 py-2 bg-ink text-brand text-xs font-bold tracking-widest uppercase hover:bg-ink/90 transition-colors rounded-full">
+        {{ 'common.retry' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="!loading() && !error() && items().length === 0" class="max-w-6xl mx-auto px-4 md:px-8 pt-10">
+    <div class="glass-panel border border-ink/10 p-10 text-center text-ink/55 font-score tracking-widest uppercase">
+      {{ 'home.noData' | translate }}
+    </div>
+  </div>
+
+  <section *ngIf="!loading() && !error() && items().length > 0" class="max-w-6xl mx-auto px-4 md:px-8 py-10">
+    <div class="divide-y divide-ink/10">
+      <ng-container *ngFor="let n of items()">
+        <a *ngIf="n.status === 'done'; else openSourceRow" [routerLink]="['/news', n.id]" class="group flex gap-5 py-6">
+          <div class="w-24 h-24 md:w-32 md:h-24 bg-surface border border-ink/10 overflow-hidden shrink-0 rounded-lg">
+            <img [src]="imageSrc(n.id)" class="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500">
+          </div>
+
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-3 text-[10px] font-bold tracking-widest uppercase text-ink/45">
+              <span class="text-live bg-live/10 border border-live/20 px-2 py-1 rounded-full">{{ tag() }}</span>
+              <span>{{ formatTime(n.publishedAt) }}</span>
+            </div>
+            <h3 class="mt-3 text-xl md:text-2xl font-bold leading-tight group-hover:underline decoration-ink/20 underline-offset-4">
+              {{ n.title }}
+            </h3>
+            <p class="mt-3 text-sm text-ink/70 leading-relaxed line-clamp-2">{{ n.excerpt }}</p>
+          </div>
+        </a>
+        <ng-template #openSourceRow>
+          <a [href]="n.url" target="_blank" rel="noopener" class="group flex gap-5 py-6">
+            <div class="w-24 h-24 md:w-32 md:h-24 bg-surface border border-ink/10 overflow-hidden shrink-0 rounded-lg">
+              <img [src]="imageSrc(n.id)" class="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500">
+            </div>
+
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-3 text-[10px] font-bold tracking-widest uppercase text-ink/45">
+                <span class="text-live bg-live/10 border border-live/20 px-2 py-1 rounded-full">{{ tag() }}</span>
+                <span>{{ formatTime(n.publishedAt) }}</span>
+              </div>
+              <h3 class="mt-3 text-xl md:text-2xl font-bold leading-tight group-hover:underline decoration-ink/20 underline-offset-4">
+                {{ n.title }}
+              </h3>
+              <p class="mt-3 text-sm text-ink/70 leading-relaxed line-clamp-2">{{ n.excerpt }}</p>
+            </div>
+          </a>
+        </ng-template>
+      </ng-container>
+    </div>
+
+    <div *ngIf="hasMore()" class="mt-10 flex justify-center">
+      <button (click)="loadMore()" [disabled]="loadingMore()" class="px-7 py-3 bg-surface border border-ink/10 text-ink text-xs font-bold tracking-widest uppercase hover:bg-brand/25 transition-colors disabled:opacity-40 rounded-full">
+        <span *ngIf="!loadingMore()">{{ 'news.load_more' | translate }}</span>
+        <span *ngIf="loadingMore()">{{ 'news.loading' | translate }}</span>
+      </button>
+    </div>
+  </section>
+</div>

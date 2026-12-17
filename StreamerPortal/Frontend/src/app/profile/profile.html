@@ -1,0 +1,100 @@
+<div class="min-h-screen bg-[#0a0a0a] text-white selection:bg-white selection:text-black">
+  <app-header [role]="role"></app-header>
+
+  <main class="max-w-4xl mx-auto px-8 py-16">
+    <h1 class="text-5xl font-bold tracking-tight mb-10">{{ 'profile.title' | translate }}</h1>
+
+    <div *ngIf="loading" class="text-[#888] text-base">{{ 'common.loading' | translate }}</div>
+
+    <div *ngIf="!loading" class="border border-[#222] bg-[#0f0f0f] p-6">
+      <div *ngIf="errorKey" class="text-red-500 text-sm font-medium mb-6">{{ errorKey | translate }}</div>
+      <div *ngIf="successKey" class="text-green-400 text-sm font-medium mb-6">{{ successKey | translate }}</div>
+      <div *ngIf="avatarErrorKey" class="text-red-500 text-sm font-medium mb-6">{{ avatarErrorKey | translate }}</div>
+
+      <div class="flex items-center gap-6 mb-10">
+        <img
+          class="w-24 h-24 rounded-full border border-[#333] bg-[#0a0a0a] object-cover"
+          [src]="avatarUrl || '/assets/avatars/default-avatar.svg'"
+          (error)="onAvatarLoadError()"
+          alt="Avatar"
+        >
+        <div class="flex flex-col gap-3">
+          <div class="text-sm font-medium text-[#888]">{{ 'profile.avatar' | translate }}</div>
+          <div class="flex items-center gap-3">
+            <label class="bg-white text-black py-2 px-4 text-sm font-semibold hover:bg-[#ccc] transition-colors cursor-pointer">
+              <input type="file" class="hidden" accept="image/png,image/jpeg,image/webp" (change)="onAvatarSelected($event)" [disabled]="avatarBusy">
+              {{ avatarBusy ? ('common.saving' | translate) : ('profile.avatar_upload' | translate) }}
+            </label>
+            <button
+              type="button"
+              (click)="deleteAvatar()"
+              [disabled]="avatarBusy || !avatarUrl"
+              class="px-4 py-2 border border-[#333] text-[#888] hover:text-white hover:border-white transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {{ 'profile.avatar_remove' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-[#888]">{{ 'profile.name' | translate }}</label>
+          <input
+            type="text"
+            name="name"
+            [(ngModel)]="name"
+            class="w-full bg-transparent border-b border-[#333] pb-3 text-lg focus:outline-none focus:border-white transition-colors"
+          >
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-[#888]">{{ 'profile.nickname' | translate }}</label>
+          <input
+            type="text"
+            name="nickname"
+            [(ngModel)]="nickname"
+            class="w-full bg-transparent border-b border-[#333] pb-3 text-lg focus:outline-none focus:border-white transition-colors"
+          >
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-[#888]">{{ 'profile.birthday' | translate }}</label>
+          <input
+            type="date"
+            name="birthday"
+            [(ngModel)]="birthday"
+            class="w-full bg-transparent border-b border-[#333] pb-3 text-lg focus:outline-none focus:border-white transition-colors"
+          >
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-[#888]">{{ 'profile.email' | translate }}</label>
+          <input
+            type="email"
+            name="email"
+            [(ngModel)]="email"
+            class="w-full bg-transparent border-b border-[#333] pb-3 text-lg focus:outline-none focus:border-white transition-colors"
+          >
+        </div>
+      </div>
+
+      <div class="mt-10 flex items-center gap-4">
+        <button
+          (click)="save()"
+          [disabled]="saving"
+          class="bg-white text-black py-3 px-5 text-base font-semibold hover:bg-[#ccc] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {{ saving ? ('common.saving' | translate) : ('common.save' | translate) }}
+        </button>
+        <button
+          (click)="load()"
+          [disabled]="saving"
+          class="px-4 py-3 border border-[#333] text-[#888] hover:text-white hover:border-white transition-colors text-base disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {{ 'common.reload' | translate }}
+        </button>
+      </div>
+    </div>
+  </main>
+</div>

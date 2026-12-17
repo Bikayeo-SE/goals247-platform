@@ -1,0 +1,27 @@
+<div
+  class="ad-slot"
+  [ngClass]="classes"
+  [style.minHeight.px]="resolvedMinHeight"
+  [attr.data-ad-placement]="placement"
+  [attr.data-ad-size]="size"
+>
+  <ng-container *ngIf="shouldRenderAdsense; else placeholder">
+    <ins
+      class="adsbygoogle"
+      style="display:block"
+      [attr.data-ad-client]="adsenseClient"
+      [attr.data-ad-slot]="adsenseSlot"
+      data-ad-format="auto"
+      data-full-width-responsive="true"
+    ></ins>
+  </ng-container>
+
+  <ng-template #placeholder>
+    <div class="ad-slot-inner">
+      <div class="ad-slot-label">{{ resolvedLabel }}</div>
+      <div class="ad-slot-hint">
+        {{ placement }} · {{ size }}
+      </div>
+    </div>
+  </ng-template>
+</div>

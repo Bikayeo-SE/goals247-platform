@@ -1,0 +1,49 @@
+<div class="flex flex-col gap-8">
+  <div class="glass-panel rounded-2xl p-6 border border-ink/10">
+    <div class="text-[10px] tracking-[0.35em] uppercase text-ink/60 font-bold">{{ 'world_cup.section.bracket' | translate }}</div>
+    <h2 class="text-2xl md:text-3xl font-bold mt-2">{{ 'world_cup.tab.bracket' | translate }}</h2>
+    <p class="text-ink/55 text-sm mt-2">{{ 'world_cup.bracket_hint' | translate }}</p>
+  </div>
+
+  <div *ngIf="loading()" class="flex flex-col items-center justify-center py-16 opacity-70">
+    <div class="w-8 h-8 border-2 border-t-ink border-ink/20 rounded-full animate-spin mb-4"></div>
+    <span class="text-xs uppercase tracking-widest">{{ 'home.syncing' | translate }}</span>
+  </div>
+
+  <div *ngIf="!loading() && rounds().length === 0" class="glass-panel rounded-2xl p-10 text-center text-ink/55 font-score tracking-widest uppercase">
+    {{ 'home.noData' | translate }}
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+    <section *ngFor="let r of rounds()" class="glass-panel rounded-2xl border border-ink/10 overflow-hidden">
+      <div class="px-5 py-4 border-b border-ink/10 bg-brand/25">
+        <h3 class="text-sm font-bold tracking-widest uppercase text-ink/70">{{ r.titleKey | translate }}</h3>
+      </div>
+      <div class="p-5 space-y-3">
+        <div *ngFor="let m of r.matches" class="rounded-xl bg-surface border border-ink/10 px-4 py-3 relative group transition-colors hover:bg-brand/25">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 mb-1.5">
+                <a *ngIf="m.fixture.homeTeamId && m.fixture.homeTeamId !== 0" [routerLink]="['/teams', m.fixture.homeTeamId]" class="flex items-center gap-2 hover:text-live transition-colors">
+                  <img [src]="'https://media.api-sports.io/football/teams/' + m.fixture.homeTeamId + '.png'" class="w-4 h-4 object-contain logo-safe">
+                  <div class="font-bold truncate text-sm" [ngClass]="{'text-ink/50': m.homeName === 'TBD' || m.homeName.includes('Group') || m.homeName.includes('Winner')}">{{ m.homeName }}</div>
+                </a>
+                <div *ngIf="!m.fixture.homeTeamId || m.fixture.homeTeamId === 0" class="w-4 h-4 rounded-full bg-ink/10 shrink-0 flex items-center justify-center text-[8px] text-ink/45">?</div>
+                <div *ngIf="!m.fixture.homeTeamId || m.fixture.homeTeamId === 0" class="font-bold truncate text-sm" [ngClass]="{'text-ink/50': m.homeName === 'TBD' || m.homeName.includes('Group') || m.homeName.includes('Winner')}">{{ m.homeName }}</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <a *ngIf="m.fixture.awayTeamId && m.fixture.awayTeamId !== 0" [routerLink]="['/teams', m.fixture.awayTeamId]" class="flex items-center gap-2 hover:text-live transition-colors">
+                  <img [src]="'https://media.api-sports.io/football/teams/' + m.fixture.awayTeamId + '.png'" class="w-4 h-4 object-contain logo-safe">
+                  <div class="font-bold truncate text-sm" [ngClass]="{'text-ink/50': m.awayName === 'TBD' || m.awayName.includes('Group') || m.awayName.includes('Winner')}">{{ m.awayName }}</div>
+                </a>
+                <div *ngIf="!m.fixture.awayTeamId || m.fixture.awayTeamId === 0" class="w-4 h-4 rounded-full bg-ink/10 shrink-0 flex items-center justify-center text-[8px] text-ink/45">?</div>
+                <div *ngIf="!m.fixture.awayTeamId || m.fixture.awayTeamId === 0" class="font-bold truncate text-sm" [ngClass]="{'text-ink/50': m.awayName === 'TBD' || m.awayName.includes('Group') || m.awayName.includes('Winner')}">{{ m.awayName }}</div>
+              </div>
+            </div>
+            <div class="font-score text-xl shrink-0" [ngClass]="m.score !== '-' ? 'text-live' : 'text-ink/25'">{{ m.score }}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,84 @@
+<section
+  #root
+  class="sticky z-40"
+  [style.top]="'var(--header-height)'"
+  [style.display]="hasItems() ? '' : 'none'"
+>
+  <div class="relative border-b border-ink/10 bg-surface/92 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 md:px-8 py-3">
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2">
+          <span class="relative inline-flex h-2.5 w-2.5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-live/70 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-live"></span>
+          </span>
+          <div class="text-[10px] font-bold tracking-[0.35em] uppercase text-ink/55">
+            {{ 'home.ongoing' | translate }}
+          </div>
+        </div>
+
+        <div class="text-right">
+          <div class="text-[10px] font-bold tracking-widest uppercase text-ink/45">
+            {{ (items().length || 0) }} LIVE
+          </div>
+          <div *ngIf="connectionState() === 'reconnecting'" class="mt-1 text-[10px] font-bold tracking-widest uppercase text-danger">
+            {{ 'realtime.reconnecting' | translate }}
+          </div>
+          <div *ngIf="connectionState() === 'disconnected'" class="mt-1 text-[10px] font-bold tracking-widest uppercase text-ink/45">
+            {{ 'realtime.offline' | translate }}
+          </div>
+        </div>
+      </div>
+
+      <div class="relative mt-3">
+        <!-- edge fades -->
+        <div class="pointer-events-none absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-surface/95 to-transparent"></div>
+        <div class="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-surface/95 to-transparent"></div>
+
+        <div class="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2">
+          <a
+            *ngFor="let m of items()"
+            class="snap-start shrink-0 w-[260px] border border-ink/10 bg-surface hover:bg-brand/25 transition-colors rounded-xl"
+            [routerLink]="['/match', m.id]"
+          >
+            <div class="p-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="logo-plate w-4 h-4 p-0.5">
+                    <img [src]="m.leagueLogo" class="logo-safe opacity-90">
+                  </span>
+                  <div class="truncate text-[10px] font-bold tracking-widest uppercase text-ink/55">{{ m.leagueName }}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-bold tracking-widest uppercase text-live bg-live/10 border border-live/20 px-2 py-1 rounded-full">
+                    {{ minuteText(m) }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <img [src]="m.homeTeamLogo" class="w-5 h-5 object-contain logo-safe">
+                    <div class="truncate text-xs font-bold text-ink/90">{{ m.homeTeamName }}</div>
+                  </div>
+                </div>
+
+                <div class="px-2 py-1 text-sm font-score font-bold tracking-wider text-ink bg-brand/50 border border-ink/10 rounded-lg">
+                  {{ scoreText(m) }}
+                </div>
+
+                <div class="min-w-0 text-right">
+                  <div class="flex items-center justify-end gap-2">
+                    <div class="truncate text-xs font-bold text-ink/90">{{ m.awayTeamName }}</div>
+                    <img [src]="m.awayTeamLogo" class="w-5 h-5 object-contain logo-safe">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

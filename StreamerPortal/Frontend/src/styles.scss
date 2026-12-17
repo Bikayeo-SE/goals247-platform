@@ -1,0 +1,73 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&family=Teko:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --c-brand: 240 238 233;
+  --c-canvas: 247 246 242;
+  --c-surface: 255 255 255;
+  --c-ink: 11 14 20;
+  --c-live: 22 163 74;
+  --c-danger: 225 29 72;
+  --c-info: 8 145 178;
+  --c-border: 11 14 20;
+
+  --font-body: "Be Vietnam Pro";
+  --font-display: "Teko";
+}
+
+@layer base {
+  html {
+    background-color: rgb(var(--c-canvas));
+    color: rgb(var(--c-ink));
+    font-family: var(--font-body), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  
+  body {
+    @apply m-0 min-h-screen bg-canvas text-ink font-body;
+  }
+
+  /* Reset links */
+  a {
+    @apply text-ink transition-opacity hover:opacity-70;
+  }
+
+  /* Typography reset */
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold tracking-tight;
+  }
+
+  input, button {
+    @apply font-body;
+  }
+}
+
+@layer utilities {
+  .animate-fade-in {
+    animation: fadeIn 0.5s ease-out forwards;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+html:lang(zh) {
+  --font-body: "Noto Sans SC";
+  --font-display: "Noto Sans SC";
+}
+
+::selection {
+  background: rgb(var(--c-live) / 0.20);
+  color: rgb(var(--c-ink));
+}

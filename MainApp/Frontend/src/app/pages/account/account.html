@@ -1,0 +1,49 @@
+<div class="account-shell">
+  <div class="account-card">
+    <div class="account-head">
+      <h1 class="account-title">{{ 'account.profile.title' | translate }}</h1>
+      <p class="account-sub">{{ 'account.profile.login_hint' | translate }}</p>
+    </div>
+
+    <div *ngIf="!auth.isLoggedIn()" class="account-cta">
+      <a class="account-btn" [routerLink]="['/auth/login']">{{ 'account.menu.login' | translate }}</a>
+      <a class="account-btn ghost" [routerLink]="['/auth/register']">{{ 'account.menu.register' | translate }}</a>
+    </div>
+
+    <div *ngIf="auth.isLoggedIn()" class="account-body">
+      <div class="account-row">
+        <div class="k">{{ 'account.profile.username' | translate }}</div>
+        <div class="v">{{ user()?.username }}</div>
+      </div>
+      <div class="account-row">
+        <div class="k">{{ 'account.profile.name' | translate }}</div>
+        <div class="v">{{ user()?.name }}</div>
+      </div>
+      <div class="account-row">
+        <div class="k">{{ 'account.profile.phone' | translate }}</div>
+        <div class="v">{{ user()?.phoneNumber || '-' }}</div>
+      </div>
+      <div class="account-row">
+        <div class="k">{{ 'account.profile.created' | translate }}</div>
+        <div class="v">{{ user()?.createdAtUtc ? (user()?.createdAtUtc | date:'short') : '-' }}</div>
+      </div>
+      <div class="account-row">
+        <div class="k">{{ 'account.profile.activated' | translate }}</div>
+        <div class="v">{{ user()?.activatedAtUtc ? (user()?.activatedAtUtc | date:'short') : '-' }}</div>
+      </div>
+      <div class="account-row">
+        <div class="k">{{ 'account.profile.status' | translate }}</div>
+        <div class="v">
+          <span class="badge" [class.on]="user()?.isActive" [class.off]="!user()?.isActive">
+            {{ user()?.isActive ? ('account.status.active' | translate) : ('account.status.pending' | translate) }}
+          </span>
+        </div>
+      </div>
+
+      <button class="account-btn danger" type="button" (click)="logout()">
+        {{ 'account.menu.logout' | translate }}
+      </button>
+    </div>
+  </div>
+</div>
+

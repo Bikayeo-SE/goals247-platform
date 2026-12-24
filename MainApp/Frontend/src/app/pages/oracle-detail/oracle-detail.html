@@ -1,0 +1,192 @@
+<div class="min-h-screen pb-24 px-4 md:px-8 max-w-6xl mx-auto">
+  <div class="flex items-center justify-between mb-8">
+    <a routerLink="/oracle" class="text-xs tracking-widest uppercase text-ink/55 hover:text-ink/85 transition-colors">
+      {{ 'oracle.back' | translate }}
+    </a>
+    <button (click)="refresh()" class="px-5 py-2 bg-ink text-brand text-xs font-bold tracking-widest uppercase hover:bg-ink/90 transition-colors rounded-full">
+      {{ 'oracle.refresh' | translate }}
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="flex flex-col items-center justify-center py-20 opacity-50">
+    <div class="w-8 h-8 border-2 border-t-ink border-ink/20 rounded-full animate-spin mb-4"></div>
+    <span class="text-xs uppercase tracking-widest">{{ 'common.loading' | translate }}</span>
+  </div>
+
+  <div *ngIf="error" class="text-center py-10 text-accent font-score text-xl tracking-wide uppercase">
+    {{ error }}
+  </div>
+
+  <div *ngIf="!loading && !error && detail" class="space-y-10">
+    <section class="oracle-hero">
+      <div class="oracle-hero__meta">
+        <div class="text-[11px] tracking-widest uppercase text-ink/65">{{ detail.overview.leagueName }}</div>
+        <div class="text-[11px] font-mono text-ink/45">{{ formatUtc(detail.overview.kickoffUtc) }}</div>
+      </div>
+
+      <div class="oracle-hero__grid">
+        <a [routerLink]="['/teams', detail.overview.homeTeamId]" class="oracle-team hover:text-live transition-colors">
+          <img *ngIf="detail.overview.homeTeamLogo" [src]="detail.overview.homeTeamLogo" class="oracle-team__logo logo-safe">
+          <div class="oracle-team__name">{{ detail.overview.homeTeamName }}</div>
+        </a>
+
+        <div class="oracle-center">
+          <div class="oracle-center__score">
+            <span class="font-score">{{ detail.overview.predictedFullTimeHome ?? '-' }}</span>
+            <span class="text-ink/25 mx-2">:</span>
+            <span class="font-score">{{ detail.overview.predictedFullTimeAway ?? '-' }}</span>
+          </div>
+          <div class="oracle-center__winner">
+            {{ detail.overview.predictedWinner === 'Draw' ? ('oracle.draw' | translate) : (detail.overview.predictedWinner || ('oracle.unknown' | translate)) }}
+          </div>
+          <div class="oracle-center__updated">
+            {{ 'oracle.last_updated' | translate }} <span class="font-mono text-ink/70">{{ formatUtc(detail.refreshedAtUtc || detail.generatedAtUtc) }}</span>
+          </div>
+        </div>
+
+        <a [routerLink]="['/teams', detail.overview.awayTeamId]" class="oracle-team oracle-team--right hover:text-live transition-colors">
+          <img *ngIf="detail.overview.awayTeamLogo" [src]="detail.overview.awayTeamLogo" class="oracle-team__logo logo-safe">
+          <div class="oracle-team__name">{{ detail.overview.awayTeamName }}</div>
+        </a>
+      </div>
+
+      <div class="oracle-consensus" *ngIf="detail.consensus">
+        <div class="oracle-consensus__row">
+          <div class="oracle-consensus__label">{{ detail.overview.homeTeamName }}</div>
+          <div class="oracle-consensus__bar">
+            <div class="oracle-consensus__fill oracle-consensus__fill--home" [style.width.%]="percent(detail.consensus.home)"></div>
+          </div>
+          <div class="oracle-consensus__pct">{{ percent(detail.consensus.home) }}%</div>
+        </div>
+        <div class="oracle-consensus__row">
+          <div class="oracle-consensus__label">{{ 'oracle.draw' | translate }}</div>
+          <div class="oracle-consensus__bar">
+            <div class="oracle-consensus__fill oracle-consensus__fill--draw" [style.width.%]="percent(detail.consensus.draw)"></div>
+          </div>
+          <div class="oracle-consensus__pct">{{ percent(detail.consensus.draw) }}%</div>
+        </div>
+        <div class="oracle-consensus__row">
+          <div class="oracle-consensus__label">{{ detail.overview.awayTeamName }}</div>
+          <div class="oracle-consensus__bar">
+            <div class="oracle-consensus__fill oracle-consensus__fill--away" [style.width.%]="percent(detail.consensus.away)"></div>
+          </div>
+          <div class="oracle-consensus__pct">{{ percent(detail.consensus.away) }}%</div>
+        </div>
+
+        <div class="oracle-consensus__footer">
+          <div class="confidence-chip" [attr.data-level]="detail.consensus.confidenceLabel">
+            {{ ('oracle.confidence.' + detail.consensus.confidenceLabel) | translate }} {{ percent(detail.consensus.confidenceScore) }}%
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="oracle-section">
+      <div class="oracle-section__title">{{ 'oracle.scores' | translate }}</div>
+      <div class="oracle-scores">
+        <div class="oracle-score-card">
+          <div class="oracle-score-card__k">{{ 'oracle.fulltime' | translate }}</div>
+          <div class="oracle-score-card__v">{{ scoreLabel(topScore(detail.scores.fullTime)) }}</div>
+        </div>
+        <div class="oracle-score-card">
+          <div class="oracle-score-card__k">{{ 'oracle.halftime' | translate }}</div>
+          <div class="oracle-score-card__v">{{ scoreLabel(topScore(detail.scores.halfTime)) }}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="oracle-section" *ngIf="detail.predictionFull?.comparison">
+      <div class="oracle-section__title">{{ 'oracle.comparison' | translate }}</div>
+      <div class="oracle-metrics">
+        <div class="oracle-metric">
+          <div class="oracle-metric__k">{{ 'oracle.metric.form' | translate }}</div>
+          <div class="oracle-metric__v">{{ detail.predictionFull.comparison.form?.home || '-' }} / {{ detail.predictionFull.comparison.form?.away || '-' }}</div>
+        </div>
+        <div class="oracle-metric">
+          <div class="oracle-metric__k">{{ 'oracle.metric.att' | translate }}</div>
+          <div class="oracle-metric__v">{{ detail.predictionFull.comparison.att?.home || '-' }} / {{ detail.predictionFull.comparison.att?.away || '-' }}</div>
+        </div>
+        <div class="oracle-metric">
+          <div class="oracle-metric__k">{{ 'oracle.metric.def' | translate }}</div>
+          <div class="oracle-metric__v">{{ detail.predictionFull.comparison.def?.home || '-' }} / {{ detail.predictionFull.comparison.def?.away || '-' }}</div>
+        </div>
+        <div class="oracle-metric">
+          <div class="oracle-metric__k">{{ 'oracle.metric.goals' | translate }}</div>
+          <div class="oracle-metric__v">{{ detail.predictionFull.comparison.goals?.home || '-' }} / {{ detail.predictionFull.comparison.goals?.away || '-' }}</div>
+        </div>
+        <div class="oracle-metric">
+          <div class="oracle-metric__k">{{ 'oracle.metric.h2h' | translate }}</div>
+          <div class="oracle-metric__v">{{ detail.predictionFull.comparison.h2H?.home || '-' }} / {{ detail.predictionFull.comparison.h2H?.away || '-' }}</div>
+        </div>
+        <div class="oracle-metric">
+          <div class="oracle-metric__k">{{ 'oracle.metric.total' | translate }}</div>
+          <div class="oracle-metric__v">{{ detail.predictionFull.comparison.total?.home || '-' }} / {{ detail.predictionFull.comparison.total?.away || '-' }}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="oracle-section" *ngIf="detail.predictionFull?.teams">
+      <div class="oracle-section__title">{{ 'oracle.last5' | translate }}</div>
+      <div class="oracle-last5">
+        <div class="oracle-last5__team">
+          <div class="oracle-last5__name">{{ detail.predictionFull.teams.home?.name }}</div>
+          <div class="oracle-last5__row">
+            <div class="oracle-last5__k">{{ 'oracle.played' | translate }}</div>
+            <div class="oracle-last5__v">{{ detail.predictionFull.teams.home?.last5?.played ?? '-' }}</div>
+          </div>
+          <div class="oracle-last5__row">
+            <div class="oracle-last5__k">{{ 'oracle.metric.form' | translate }}</div>
+            <div class="oracle-last5__v">{{ detail.predictionFull.teams.home?.last5?.form ?? '-' }}</div>
+          </div>
+          <div class="oracle-last5__row">
+            <div class="oracle-last5__k">{{ 'oracle.gf_ga' | translate }}</div>
+            <div class="oracle-last5__v">
+              {{ detail.predictionFull.teams.home?.last5?.goals?.for?.total ?? '-' }} /
+              {{ detail.predictionFull.teams.home?.last5?.goals?.against?.total ?? '-' }}
+            </div>
+          </div>
+        </div>
+
+        <div class="oracle-last5__team">
+          <div class="oracle-last5__name oracle-last5__name--right">{{ detail.predictionFull.teams.away?.name }}</div>
+          <div class="oracle-last5__row">
+            <div class="oracle-last5__k">{{ 'oracle.played' | translate }}</div>
+            <div class="oracle-last5__v">{{ detail.predictionFull.teams.away?.last5?.played ?? '-' }}</div>
+          </div>
+          <div class="oracle-last5__row">
+            <div class="oracle-last5__k">{{ 'oracle.metric.form' | translate }}</div>
+            <div class="oracle-last5__v">{{ detail.predictionFull.teams.away?.last5?.form ?? '-' }}</div>
+          </div>
+          <div class="oracle-last5__row">
+            <div class="oracle-last5__k">{{ 'oracle.gf_ga' | translate }}</div>
+            <div class="oracle-last5__v">
+              {{ detail.predictionFull.teams.away?.last5?.goals?.for?.total ?? '-' }} /
+              {{ detail.predictionFull.teams.away?.last5?.goals?.against?.total ?? '-' }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="oracle-section" *ngIf="detail.predictionFull?.h2H?.length">
+      <div class="oracle-section__title">{{ 'oracle.h2h' | translate }}</div>
+      <div class="oracle-h2h">
+        <div *ngFor="let h of detail.predictionFull.h2H" class="oracle-h2h__row">
+          <div class="oracle-h2h__meta">
+            <div class="text-[11px] uppercase tracking-widest text-ink/65">{{ h.leagueName }}</div>
+            <div class="text-[11px] font-mono text-ink/45">{{ formatUtc(h.dateUtc) }}</div>
+          </div>
+          <div class="oracle-h2h__teams">
+            <span class="text-ink/80">{{ h.homeTeamName }}</span>
+            <span class="text-ink/25 mx-2">{{ 'oracle.vs' | translate }}</span>
+            <span class="text-ink/80">{{ h.awayTeamName }}</span>
+          </div>
+          <div class="oracle-h2h__score font-mono">
+            {{ 'oracle.ht' | translate }} {{ h.halftimeHome ?? '-' }}:{{ h.halftimeAway ?? '-' }} · {{ 'oracle.ft' | translate }} {{ h.fulltimeHome ?? '-' }}:{{ h.fulltimeAway ?? '-' }}
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>

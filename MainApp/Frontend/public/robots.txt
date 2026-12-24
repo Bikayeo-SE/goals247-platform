@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+# Exclude auth and account details
+Disallow: /*/auth/
+Disallow: /*/account
+
+Sitemap: https://goals247.net/sitemap.xml
+

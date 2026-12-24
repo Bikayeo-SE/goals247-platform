@@ -1,0 +1,98 @@
+.settings-surface {
+  border-top: 1px solid #222;
+  padding-top: 28px;
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+  padding: 18px 0 24px;
+  border-bottom: 1px solid #222;
+}
+
+.settings-label {
+  max-width: 520px;
+}
+
+.settings-control {
+  display: grid;
+  gap: 14px;
+}
+
+.days-input {
+  width: 96px;
+  background: transparent;
+  border: 1px solid #333;
+  padding: 10px 12px;
+  font-size: 18px;
+  color: white;
+  outline: none;
+}
+
+.days-input:focus {
+  border-color: white;
+}
+
+.days-range {
+  width: 100%;
+  accent-color: white;
+}
+
+.settings-actions {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-secondary {
+  border: 1px solid #333;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #ddd;
+  background: transparent;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: white;
+  color: white;
+}
+
+.btn-primary {
+  border: 1px solid white;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: black;
+  background: white;
+  transition: transform 0.15s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.saved-pill {
+  margin-left: 4px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+  color: rgba(16, 185, 129, 0.95);
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .settings-row {
+    grid-template-columns: 1fr;
+  }
+}
+

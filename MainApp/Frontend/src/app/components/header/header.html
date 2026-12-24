@@ -1,0 +1,214 @@
+<!-- Premium Dark Sports Header -->
+<header class="fixed top-0 left-0 right-0 z-50 bg-surface/85 backdrop-blur-md border-b border-ink/10 transition-all duration-300">
+  <div class="max-w-7xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
+    
+    <!-- Logo -->
+    <a routerLink="/" class="flex items-center gap-3 group">
+      <div class="w-8 h-8 rounded-lg bg-live flex items-center justify-center group-hover:scale-110 transition-transform">
+        <svg class="w-5 h-5 text-obsidian" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <circle cx="32" cy="32" r="22" stroke="currentColor" stroke-width="4"/>
+          <path
+            d="M32 22.2l7.3 5.3-2.8 8.6h-9l-2.8-8.6L32 22.2z"
+            fill="currentColor"
+            fill-opacity="0.12"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linejoin="round"
+          />
+          <path d="M32 22.2v-8.2" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M39.3 27.5l7.4-2.4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M36.5 36.1l4.6 6.6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M27.5 36.1l-4.6 6.6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M24.7 27.5l-7.4-2.4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="hidden sm:flex items-baseline gap-1">
+        <span class="font-score font-bold text-2xl tracking-wider text-ink">GOALS</span>
+        <span class="text-live font-score font-bold text-sm tracking-widest leading-none">247</span>
+      </span>
+    </a>
+
+    <!-- Main Navigation -->
+    <nav class="hidden md:flex items-center space-x-8">
+      <a routerLink="/"
+         [class.text-ink]="isNewsActive()" [class.text-ink/55]="!isNewsActive()"
+         [class.underline]="isNewsActive()" class="hover:text-ink font-bold uppercase tracking-widest text-sm transition-colors decoration-live/60 underline-offset-[10px]">
+        {{ 'nav.news' | translate }}
+      </a>
+      <a routerLink="/matches"
+         [class.text-ink]="isMatchesActive()" [class.text-ink/55]="!isMatchesActive()"
+         [class.underline]="isMatchesActive()" class="hover:text-ink font-bold uppercase tracking-widest text-sm transition-colors decoration-live/60 underline-offset-[10px]">
+        {{ 'nav.matches' | translate }}
+      </a>
+      <a routerLink="/world-cup" routerLinkActive="text-ink underline decoration-live/60 underline-offset-[10px]" class="text-ink/55 hover:text-ink font-bold uppercase tracking-widest text-sm transition-colors">
+        {{ 'nav.world_cup' | translate }}
+      </a>
+      <a routerLink="/oracle" routerLinkActive="text-ink underline decoration-live/60 underline-offset-[10px]" class="text-ink/55 hover:text-ink font-bold uppercase tracking-widest text-sm transition-colors">
+        {{ 'nav.oracle' | translate }}
+      </a>
+      <a routerLink="/standings" routerLinkActive="text-ink underline decoration-live/60 underline-offset-[10px]" class="text-ink/55 hover:text-ink font-bold uppercase tracking-widest text-sm transition-colors">
+        {{ 'nav.standings' | translate }}
+      </a>
+      <a *ngIf="hasActiveLivestream()" routerLink="/livestream" routerLinkActive="text-ink underline decoration-live/60 underline-offset-[10px]" class="text-ink/55 hover:text-ink font-bold uppercase tracking-widest text-sm transition-colors flex items-center gap-1 focus-ring rounded">
+        {{ 'nav.live' | translate }}
+        <span class="relative flex h-2 w-2">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-live opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-live"></span>
+        </span>
+      </a>
+    </nav>
+
+    <!-- Right Actions -->
+    <div class="flex items-center gap-4">
+      <button
+        type="button"
+        (click)="cycleTheme()"
+        class="w-10 h-10 rounded-full bg-ink/5 flex items-center justify-center hover:bg-ink/8 transition-colors focus-ring"
+        [attr.aria-label]="'theme.cycle' | translate"
+      >
+        <svg *ngIf="theme.resolved() === 'dark'" class="w-5 h-5 text-ink/80" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414M16.95 16.95l1.414 1.414M7.05 7.05L5.636 5.636M12 8a4 4 0 100 8 4 4 0 000-8z"></path>
+        </svg>
+        <svg *ngIf="theme.resolved() !== 'dark'" class="w-5 h-5 text-ink/80" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12.79A9 9 0 1111.21 3a7 7 0 109.79 9.79z"></path>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        (click)="openSearch()"
+        class="w-10 h-10 rounded-full bg-ink/5 flex items-center justify-center hover:bg-ink/8 transition-colors focus-ring"
+        [attr.aria-label]="'search.open' | translate"
+      >
+        <svg class="w-5 h-5 text-ink/80" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+        </svg>
+      </button>
+
+      <div class="relative" #accountMenuRoot>
+        <button
+          type="button"
+          (click)="toggleAccountMenu()"
+          class="w-10 h-10 rounded-full bg-ink/5 flex items-center justify-center hover:bg-ink/8 transition-colors focus-ring"
+          [class.bg-ink/8]="accountMenuOpen()"
+          aria-label="Account"
+        >
+          <svg class="w-5 h-5 text-ink/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 21a8 8 0 10-16 0"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11a4 4 0 100-8 4 4 0 000 8z"></path>
+          </svg>
+        </button>
+
+        <div *ngIf="accountMenuOpen()" class="account-menu">
+          <div *ngIf="!auth.isLoggedIn()" class="account-menu-section">
+            <a
+              class="account-menu-item"
+              [routerLink]="['/auth/login']"
+              [queryParams]="{ returnUrl: returnUrl() }"
+              (click)="closeAccountMenu()"
+            >
+              {{ 'account.menu.login' | translate }}
+            </a>
+            <a
+              class="account-menu-item"
+              [routerLink]="['/auth/register']"
+              [queryParams]="{ returnUrl: returnUrl() }"
+              (click)="closeAccountMenu()"
+            >
+              {{ 'account.menu.register' | translate }}
+            </a>
+          </div>
+
+          <div *ngIf="auth.isLoggedIn()" class="account-menu-section">
+            <div class="account-menu-head">
+              <div class="account-menu-name">{{ auth.user()?.name || auth.user()?.username }}</div>
+              <div class="account-menu-badge" [class.on]="auth.user()?.isActive" [class.off]="!auth.user()?.isActive">
+                {{ auth.user()?.isActive ? ('account.status.active' | translate) : ('account.status.pending' | translate) }}
+              </div>
+            </div>
+            <a class="account-menu-item" [routerLink]="['/account']" (click)="closeAccountMenu()">
+              {{ 'account.menu.profile' | translate }}
+            </a>
+            <button type="button" class="account-menu-item danger" (click)="logout()">
+              {{ 'account.menu.logout' | translate }}
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Language Selector Dropdown -->
+      <div class="relative group">
+        <select (change)="onLanguageChange($event)" class="appearance-none bg-surface border border-ink/10 hover:bg-brand/30 text-ink text-xs font-bold uppercase rounded-full pl-3 pr-8 py-1.5 cursor-pointer transition-colors h-9 focus-ring">
+          <option value="vi" [selected]="currentLang() === 'vi'" class="bg-surface text-ink">🇻🇳 VI</option>
+          <option value="en" [selected]="currentLang() === 'en'" class="bg-surface text-ink">🇬🇧 EN</option>
+          <option value="zh" [selected]="currentLang() === 'zh'" class="bg-surface text-ink">🇨🇳 ZH</option>
+          <option value="th" [selected]="currentLang() === 'th'" class="bg-surface text-ink">🇹🇭 TH</option>
+        </select>
+        <div class="absolute inset-y-0 right-3 flex items-center pointer-events-none">
+          <svg class="w-3 h-3 text-ink/45" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</header>
+
+<!-- Bottom Navigation Bar (Mobile Only) -->
+<div class="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-surface/95 backdrop-blur-xl border-t border-ink/10 pb-safe">
+  <div class="flex justify-around items-center h-16 px-2">
+    <a routerLink="/" [class.text-live]="isNewsActive()" class="flex flex-col items-center justify-center w-full h-full space-y-1 text-ink/45 hover:text-ink/70 transition-colors group">
+      <svg class="w-6 h-6 group-[.text-live]:text-live" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l6 6v8a2 2 0 01-2 2z"></path>
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 8h2m-2 4h6m-6 4h6"></path>
+      </svg>
+      <span class="text-[10px] font-bold tracking-widest uppercase group-[.text-live]:text-live">{{ 'nav.news' | translate }}</span>
+    </a>
+
+    <!-- Matches -->
+    <a routerLink="/matches" [class.text-live]="isMatchesActive()" class="flex flex-col items-center justify-center w-full h-full space-y-1 text-ink/45 hover:text-ink/70 transition-colors group">
+      <svg class="w-6 h-6 group-[.text-live]:text-live" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+      </svg>
+      <span class="text-[10px] font-bold tracking-widest uppercase group-[.text-live]:text-live">{{ 'nav.matches' | translate }}</span>
+    </a>
+
+    <a routerLink="/oracle" routerLinkActive="text-live" class="flex flex-col items-center justify-center w-full h-full space-y-1 text-ink/45 hover:text-ink/70 transition-colors group">
+      <svg class="w-6 h-6 group-[.text-live]:text-live" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z"></path>
+      </svg>
+      <span class="text-[10px] font-bold tracking-widest uppercase group-[.text-live]:text-live">{{ 'nav.oracle' | translate }}</span>
+    </a>
+    
+    <!-- Standings -->
+    <a routerLink="/standings" routerLinkActive="text-live" class="flex flex-col items-center justify-center w-full h-full space-y-1 text-ink/45 hover:text-ink/70 transition-colors group">
+      <svg class="w-6 h-6 group-[.text-live]:text-live" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+      </svg>
+      <span class="text-[10px] font-bold tracking-widest uppercase group-[.text-live]:text-live">{{ 'nav.standings' | translate }}</span>
+    </a>
+
+    <!-- World Cup -->
+    <a routerLink="/world-cup" routerLinkActive="text-live" class="flex flex-col items-center justify-center w-full h-full space-y-1 text-ink/45 hover:text-ink/70 transition-colors group">
+      <svg class="w-6 h-6 group-[.text-live]:text-live" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 21h8m-4-4v4m6-17H6v6a6 6 0 0012 0V4z"></path>
+      </svg>
+      <span class="text-[10px] font-bold tracking-widest uppercase group-[.text-live]:text-live">{{ 'nav.world_cup' | translate }}</span>
+    </a>
+    
+    <!-- Live -->
+    <a *ngIf="hasActiveLivestream()" routerLink="/livestream" routerLinkActive="text-live" class="flex flex-col items-center justify-center w-full h-full space-y-1 text-ink/45 hover:text-ink/70 transition-colors group">
+      <div class="relative">
+        <svg class="w-6 h-6 group-[.text-live]:text-live" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14m-9 0h8a2 2 0 002-2V8a2 2 0 00-2-2H6a2 2 0 00-2 2v4a2 2 0 002 2z"></path>
+        </svg>
+        <span class="absolute -right-1 -top-1 flex h-2 w-2">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-live opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-live"></span>
+        </span>
+      </div>
+      <span class="text-[10px] font-bold tracking-widest uppercase group-[.text-live]:text-live">{{ 'nav.live' | translate }}</span>
+    </a>
+  </div>
+</div>

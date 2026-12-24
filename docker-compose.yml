@@ -1,0 +1,133 @@
+version: '3.8'
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: mainapp_mongo
+    restart: always
+    command: ["mongod", "--bind_ip_all"]
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USERNAME}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD}
+      - MONGO_INITDB_DATABASE=admin
+      - MONGO_APP_USERNAME=${MONGO_APP_USERNAME}
+      - MONGO_APP_PASSWORD=${MONGO_APP_PASSWORD}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mainapp_mongo_data:/data/db
+      - ./MainApp/Backend/mongo-init/01-init-users.js:/docker-entrypoint-initdb.d/01-init-users.js:ro
+
+  backend:
+    build:
+      context: ./MainApp/Backend
+      dockerfile: Api/Dockerfile
+    image: ghcr.io/your-org/mainapp-backend:latest
+    container_name: mainapp_backend
+    ports:
+      - "5250:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__MongoDb=mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@mongo:27017/mainapp?authSource=admin
+      - MongoDbSettings__DatabaseName=mainapp
+      - ConnectionStrings__Redis=redis:6379
+      - ApiFootball__ApiKey=${API_FOOTBALL_API_KEY}
+      - Auth__Jwt__Secret=${JWT_SECRET}
+      - Admin__ApiKey=${ADMIN_API_KEY}
+      - TencentCloud__PushDomain=${TENCENT_PUSH_DOMAIN}
+      - TencentCloud__PlayDomain=${TENCENT_PLAY_DOMAIN}
+      - TencentCloud__PushKey=${TENCENT_PUSH_KEY}
+      - TencentCloud__PlayKey=${TENCENT_PLAY_KEY}
+    depends_on:
+      - redis
+      - mongo
+    restart: always
+
+  crawler:
+    build:
+      context: .
+      dockerfile: MainApp/Backend/Workers/Dockerfile
+    image: ghcr.io/your-org/mainapp-crawler:latest
+    container_name: mainapp_crawler
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__MongoDb=mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@mongo:27017/mainapp?authSource=admin
+      - MongoDbSettings__DatabaseName=mainapp
+      - ConnectionStrings__Redis=redis:6379
+      - ApiFootball__ApiKey=${API_FOOTBALL_API_KEY}
+      - Auth__Jwt__Secret=${JWT_SECRET}
+      - Admin__ApiKey=${ADMIN_API_KEY}
+      - TencentCloud__PushDomain=${TENCENT_PUSH_DOMAIN}
+      - TencentCloud__PlayDomain=${TENCENT_PLAY_DOMAIN}
+      - TencentCloud__PushKey=${TENCENT_PUSH_KEY}
+      - TencentCloud__PlayKey=${TENCENT_PLAY_KEY}
+    depends_on:
+      - redis
+      - mongo
+    restart: always
+
+  frontend:
+    build:
+      context: .
+      dockerfile: MainApp/Frontend/Dockerfile
+    image: ghcr.io/your-org/mainapp-frontend:latest
+    container_name: mainapp_frontend
+    ports:
+      - "80:4000"
+    environment:
+      - BACKEND_HOST=mainapp_backend:8080
+    depends_on:
+      - backend
+    restart: always
+
+  redis:
+    image: redis:alpine
+    container_name: mainapp_redis
+    ports:
+      - "6379:6379"
+    restart: always
+
+  streamerportal-backend:
+    build:
+      context: ./StreamerPortal/Backend
+      dockerfile: Api/Dockerfile
+    image: ghcr.io/your-org/streamerportal-backend:latest
+    container_name: streamerportal_backend
+    ports:
+      - "5251:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__MongoDb=mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@mongo:27017/streamerPortal?authSource=admin
+      - DatabaseName=streamerPortal
+      - JwtSettings__Secret=${JWT_SECRET}
+      - JwtSettings__Issuer=StreamerPortal
+      - JwtSettings__Audience=StreamerPortalUsers
+      - TencentCloud__PushDomain=${TENCENT_PUSH_DOMAIN}
+      - TencentCloud__PlayDomain=${TENCENT_PLAY_DOMAIN}
+      - TencentCloud__PushKey=${TENCENT_PUSH_KEY}
+      - TencentCloud__PlayKey=${TENCENT_PLAY_KEY}
+      - TencentCloud__WebhookToken=${TENCENT_WEBHOOK_TOKEN}
+      - MainAppApi__Url=http://mainapp_backend:8080
+    depends_on:
+      - mongo
+      - backend
+    restart: always
+
+  streamerportal-frontend:
+    build:
+      context: .
+      dockerfile: StreamerPortal/Frontend/Dockerfile
+    image: ghcr.io/your-org/streamerportal-frontend:latest
+    container_name: streamerportal_frontend
+    ports:
+      - "81:80"
+    environment:
+      - BACKEND_HOST=streamerportal_backend:8080
+    depends_on:
+      - streamerportal-backend
+    restart: always
+
+volumes:
+  mainapp_mongo_data:

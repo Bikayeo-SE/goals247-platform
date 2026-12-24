@@ -1,0 +1,35 @@
+<header class="header">
+  <div class="left">
+    <div class="brand">
+      <img class="mark" src="/brand/streamerportal-mark.svg" alt="Streamer Portal">
+      <span class="brandText">{{ 'app.brand' | translate }}</span>
+    </div>
+    <nav class="nav" *ngIf="role">
+      <a *ngIf="role === 'Streamer'" routerLink="/streamer" routerLinkActive="active">{{ 'nav.live' | translate }}</a>
+      <a *ngIf="role === 'Admin'" routerLink="/admin" routerLinkActive="active">{{ 'nav.dashboard' | translate }}</a>
+      <a *ngIf="role === 'Admin'" routerLink="/admin/live-hours" routerLinkActive="active">{{ 'nav.live_hours' | translate }}</a>
+      <a *ngIf="role === 'Admin'" routerLink="/admin/users" routerLinkActive="active">{{ 'nav.users' | translate }}</a>
+      <a *ngIf="role === 'Admin'" routerLink="/admin/viewers" routerLinkActive="active">{{ 'nav.viewers' | translate }}</a>
+      <a *ngIf="role === 'Admin'" routerLink="/admin/settings" routerLinkActive="active">{{ 'nav.settings' | translate }}</a>
+    </nav>
+  </div>
+
+  <div class="right">
+    <div class="langWrap">
+      <select (change)="onLanguageChange($event)" class="langSelect">
+        <option value="en" [selected]="currentLang() === 'en'">EN</option>
+        <option value="zh" [selected]="currentLang() === 'zh'">ZH</option>
+      </select>
+      <div class="chev">
+        <svg class="w-3 h-3 text-ink/45" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+        </svg>
+      </div>
+    </div>
+    <a *ngIf="role" class="avatar" routerLink="/profile">
+      <img class="avatarImg" [src]="avatarUrl() || '/assets/avatars/default-avatar.svg'" (error)="onAvatarError()" alt="Avatar">
+    </a>
+    <a *ngIf="role" class="action" routerLink="/profile" routerLinkActive="activeAction">{{ 'nav.profile' | translate }}</a>
+    <button *ngIf="role" class="logout" type="button" (click)="logout()">{{ 'nav.logout' | translate }}</button>
+  </div>
+</header>

@@ -1,0 +1,129 @@
+<a [routerLink]="['/match', match.id]"
+   class="group block py-4 md:py-6 border-b border-ink/10 hover:bg-brand/25 transition-colors cursor-pointer px-4 -mx-4 relative overflow-hidden">
+
+  <div *ngIf="isLive(match.status)" class="absolute inset-0 bg-live/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+
+  <div class="flex md:hidden flex-col w-full z-10 relative space-y-3">
+    <div class="flex items-center justify-between mb-1">
+      <div class="flex items-center gap-2">
+        <span *ngIf="!isLive(match.status) && !isUpcoming" class="text-[10px] text-ink/55 font-bold tracking-widest uppercase">
+          {{ formatDateTime(match.date) }} &bull; {{ match.status }}
+        </span>
+        <div *ngIf="isLive(match.status)" class="flex items-center space-x-1.5 text-live">
+          <span class="text-[10px] text-ink/55 font-bold tracking-widest uppercase mr-1">{{ formatDateTime(match.date) }}</span>
+          <div class="w-1.5 h-1.5 bg-live rounded-full pulse-live"></div>
+          <span class="text-[10px] font-bold tracking-widest">{{ match.elapsed }}'</span>
+        </div>
+        <div *ngIf="isUpcoming" class="flex items-center space-x-1.5 text-accent">
+          <span class="text-[10px] text-ink/55 font-bold tracking-widest uppercase mr-1">{{ formatDateTime(match.date) }}</span>
+          <div class="w-1.5 h-1.5 bg-accent rounded-full pulse-live"></div>
+          <span class="text-[10px] font-bold tracking-widest font-score">{{ getCountdown(match.date) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-[10px] text-ink/45 font-bold tracking-widest uppercase truncate">
+      {{ 'team_detail.venue_name' | translate }}:
+      {{ venueText() || ('common.unknown' | translate) }}
+    </div>
+
+    <div class="flex justify-between items-center">
+      <!-- Team click area: ONLY logo + name (avoid accidental taps) -->
+      <button
+        type="button"
+        class="inline-flex items-center gap-3 min-w-0 max-w-[75%] cursor-pointer hover:text-live transition-colors text-left focus-ring rounded"
+        (click)="goTeam($event, match.homeTeamId)"
+      >
+        <img [src]="match.homeTeamLogo" class="w-6 h-6 object-contain shrink-0 logo-safe" alt="" />
+        <span class="font-medium text-base tracking-wide truncate" [ngClass]="{'text-ink/45': !isScoreRelevant(match.status)}">
+          {{ match.homeTeamName || ('common.unknown' | translate) }}
+        </span>
+      </button>
+      <span *ngIf="match.homeScore !== null" class="font-score text-2xl font-bold w-[20%] text-right leading-none" [ngClass]="{'text-live drop-shadow-[0_0_8px_rgba(22,163,74,0.25)]': isLive(match.status)}">
+        {{ match.homeScore }}
+      </span>
+    </div>
+
+    <div class="flex justify-between items-center">
+      <!-- Team click area: ONLY logo + name (avoid accidental taps) -->
+      <button
+        type="button"
+        class="inline-flex items-center gap-3 min-w-0 max-w-[75%] cursor-pointer hover:text-live transition-colors text-left focus-ring rounded"
+        (click)="goTeam($event, match.awayTeamId)"
+      >
+        <img [src]="match.awayTeamLogo" class="w-6 h-6 object-contain shrink-0 logo-safe" alt="" />
+        <span class="font-medium text-base tracking-wide truncate" [ngClass]="{'text-ink/45': !isScoreRelevant(match.status)}">
+          {{ match.awayTeamName || ('common.unknown' | translate) }}
+        </span>
+      </button>
+      <span *ngIf="match.awayScore !== null" class="font-score text-2xl font-bold w-[20%] text-right leading-none" [ngClass]="{'text-live drop-shadow-[0_0_8px_rgba(22,163,74,0.25)]': isLive(match.status)}">
+        {{ match.awayScore }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Desktop layout: make center time/score never overlap team logos (Overview cards are narrower) -->
+  <div class="hidden md:flex items-center justify-between w-full z-10 relative gap-3">
+    <div class="flex items-center flex-1 min-w-0 justify-end z-10 pr-2">
+      <button
+        type="button"
+        class="inline-flex items-center justify-end gap-5 cursor-pointer hover:text-live transition-colors focus-ring rounded min-w-0"
+        (click)="goTeam($event, match.homeTeamId)"
+      >
+        <span class="font-medium text-base tracking-wide text-right truncate max-w-[200px]" [ngClass]="{'text-ink/45': !isScoreRelevant(match.status)}">
+          {{ match.homeTeamName || ('common.unknown' | translate) }}
+        </span>
+        <img [src]="match.homeTeamLogo" class="w-10 h-10 object-contain logo-safe" alt="" />
+      </button>
+    </div>
+
+    <div class="flex flex-col items-center justify-center relative shrink-0 z-10 min-w-[140px] px-2">
+      <div class="text-4xl font-score tracking-wider leading-none" [ngClass]="{'text-live drop-shadow-[0_0_8px_rgba(22,163,74,0.25)]': isLive(match.status)}">
+        <ng-container *ngIf="match.homeScore !== null && match.awayScore !== null; else noScore">
+          {{ match.homeScore }} <span class="text-ink/20 mx-1">:</span> {{ match.awayScore }}
+        </ng-container>
+        <ng-template #noScore>
+          <!-- Keep time + date on one line (Overview layout is narrower than Schedule) -->
+          <span class="text-2xl text-ink/55 tracking-widest whitespace-nowrap">{{ formatDateTime(match.date) }}</span>
+        </ng-template>
+      </div>
+
+      <div class="absolute -bottom-5 flex items-center justify-center w-full whitespace-nowrap">
+        <div *ngIf="isLive(match.status)" class="flex items-center space-x-1.5 text-live">
+          <span *ngIf="match.homeScore !== null" class="text-[10px] text-ink/55 font-bold tracking-widest uppercase mr-1">{{ formatDateTime(match.date) }}</span>
+          <div class="w-1.5 h-1.5 bg-live rounded-full pulse-live"></div>
+          <span class="text-[10px] font-bold tracking-widest">{{ match.elapsed }}'</span>
+        </div>
+
+        <div *ngIf="isUpcoming" class="flex items-center space-x-1.5 text-accent">
+          <span *ngIf="match.homeScore !== null" class="text-[10px] text-ink/55 font-bold tracking-widest uppercase mr-1">{{ formatDateTime(match.date) }}</span>
+          <div class="w-1.5 h-1.5 bg-accent rounded-full pulse-live"></div>
+          <span class="text-[10px] font-bold tracking-widest font-score">{{ getCountdown(match.date) }}</span>
+        </div>
+
+        <span *ngIf="!isLive(match.status) && !isUpcoming" class="text-[10px] text-ink/55 font-bold tracking-widest uppercase">
+          {{ match.homeScore !== null ? formatDateTime(match.date) + ' &bull; ' : '' }}{{ match.status }}
+        </span>
+      </div>
+    </div>
+
+    <div class="flex items-center flex-1 min-w-0 justify-start z-10 pl-2">
+      <button
+        type="button"
+        class="inline-flex items-center justify-start gap-5 cursor-pointer hover:text-live transition-colors focus-ring rounded min-w-0"
+        (click)="goTeam($event, match.awayTeamId)"
+      >
+        <img [src]="match.awayTeamLogo" class="w-10 h-10 object-contain logo-safe" alt="" />
+        <span class="font-medium text-base tracking-wide truncate max-w-[200px]" [ngClass]="{'text-ink/45': !isScoreRelevant(match.status)}">
+          {{ match.awayTeamName || ('common.unknown' | translate) }}
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <div class="hidden md:block mt-4 text-[10px] text-ink/45 font-bold tracking-widest uppercase text-center truncate">
+    {{ 'team_detail.venue_name' | translate }}:
+    {{ venueText() || ('common.unknown' | translate) }}
+  </div>
+
+</a>

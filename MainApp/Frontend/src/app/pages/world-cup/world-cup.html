@@ -1,0 +1,76 @@
+<div class="min-h-screen bg-canvas pb-24">
+  <section class="relative overflow-hidden border-b border-ink/10">
+    <div class="absolute inset-0">
+      <div class="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(22,163,74,0.10),transparent_45%),radial-gradient(circle_at_80%_30%,rgba(8,145,178,0.10),transparent_40%),radial-gradient(circle_at_40%_80%,rgba(240,238,233,0.55),transparent_55%)]"></div>
+      <div class="absolute inset-0 bg-gradient-to-b from-transparent via-brand/40 to-canvas"></div>
+    </div>
+
+    <div class="relative max-w-7xl mx-auto px-4 md:px-8 pt-10 pb-8">
+      <div class="flex flex-col gap-6">
+        <div class="flex items-end justify-between gap-6">
+          <div class="flex items-center gap-4 min-w-0">
+            <div class="w-14 h-14 rounded-2xl bg-surface border border-ink/10 flex items-center justify-center overflow-hidden shrink-0">
+              <span *ngIf="selectedLeagueId()" class="logo-plate w-10 h-10 p-1.5">
+                <img [src]="'https://media.api-sports.io/football/leagues/' + selectedLeagueId() + '.png'" class="logo-safe">
+              </span>
+              <div *ngIf="!selectedLeagueId()" class="w-10 h-10 rounded-xl bg-brand/50"></div>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[11px] tracking-[0.35em] uppercase text-ink/60 font-bold">{{ 'world_cup.hub' | translate }}</div>
+              <h1 class="text-3xl sm:text-4xl md:text-5xl font-score font-bold uppercase tracking-tight leading-none mt-2">
+                {{ 'world_cup.title' | translate }}
+              </h1>
+              <div class="mt-2 text-ink/70 text-sm truncate">
+                <span class="font-bold">{{ selectedLeague()?.name || ('common.unknown' | translate) }}</span>
+                <span class="mx-2 text-ink/25">/</span>
+                <span class="font-score tracking-widest">{{ 'standings.season' | translate }} {{ selectedSeason() }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hidden md:flex gap-3 items-end">
+            <div class="w-64">
+              <label class="block text-[10px] text-ink/55 font-bold tracking-widest uppercase mb-2">{{ 'world_cup.select_tournament' | translate }}</label>
+              <select [ngModel]="selectedLeagueId()" (ngModelChange)="wc.setLeague($event)" class="w-full bg-surface border border-ink/10 text-ink text-xs rounded-lg focus:ring-0 focus:border-ink/30 px-4 py-3 appearance-none font-bold tracking-widest uppercase cursor-pointer transition-colors hover:bg-brand/25">
+                <option *ngFor="let l of worldCupLeagues()" [value]="l.leagueId">{{ l.name }}</option>
+              </select>
+            </div>
+
+            <div class="w-36" *ngIf="selectedLeague()?.availableSeasons?.length">
+              <label class="block text-[10px] text-ink/55 font-bold tracking-widest uppercase mb-2">{{ 'standings.season' | translate }}</label>
+              <select [ngModel]="selectedSeason()" (ngModelChange)="wc.setSeason($event)" class="w-full bg-surface border border-ink/10 text-ink text-xs rounded-lg focus:ring-0 focus:border-ink/30 px-4 py-3 appearance-none font-bold tracking-widest uppercase cursor-pointer transition-colors hover:bg-brand/25">
+                <option *ngFor="let s of selectedLeague()!.availableSeasons" [value]="s.year">{{ s.year }}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex md:hidden gap-3">
+          <select [ngModel]="selectedLeagueId()" (ngModelChange)="wc.setLeague($event)" class="w-full bg-surface border border-ink/10 text-ink text-xs rounded-lg focus:ring-0 focus:border-ink/30 px-4 py-3 appearance-none font-bold tracking-widest uppercase cursor-pointer transition-colors hover:bg-brand/25">
+            <option *ngFor="let l of worldCupLeagues()" [value]="l.leagueId">{{ l.name }}</option>
+          </select>
+
+          <select *ngIf="selectedLeague()?.availableSeasons?.length" [ngModel]="selectedSeason()" (ngModelChange)="wc.setSeason($event)" class="w-32 bg-surface border border-ink/10 text-ink text-xs rounded-lg focus:ring-0 focus:border-ink/30 px-4 py-3 appearance-none font-bold tracking-widest uppercase cursor-pointer transition-colors hover:bg-brand/25">
+            <option *ngFor="let s of selectedLeague()!.availableSeasons" [value]="s.year">{{ s.year }}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="sticky z-40 bg-surface/92 backdrop-blur-xl border-b border-ink/10" [style.top]="'var(--sticky-top-offset)'">
+    <div class="max-w-7xl mx-auto px-4 md:px-8">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-2">
+        <a routerLink="overview" routerLinkActive="!text-live !border-live" [routerLinkActiveOptions]="{ exact: true }" class="shrink-0 px-4 py-2 border-b-2 border-transparent text-xs font-bold tracking-widest uppercase text-ink/55 hover:text-ink transition-colors">{{ 'world_cup.tab.overview' | translate }}</a>
+        <a routerLink="schedule" routerLinkActive="!text-live !border-live" class="shrink-0 px-4 py-2 border-b-2 border-transparent text-xs font-bold tracking-widest uppercase text-ink/55 hover:text-ink transition-colors">{{ 'world_cup.tab.schedule' | translate }}</a>
+        <a routerLink="groups" routerLinkActive="!text-live !border-live" class="shrink-0 px-4 py-2 border-b-2 border-transparent text-xs font-bold tracking-widest uppercase text-ink/55 hover:text-ink transition-colors">{{ 'world_cup.tab.groups' | translate }}</a>
+        <a routerLink="bracket" routerLinkActive="!text-live !border-live" class="shrink-0 px-4 py-2 border-b-2 border-transparent text-xs font-bold tracking-widest uppercase text-ink/55 hover:text-ink transition-colors">{{ 'world_cup.tab.bracket' | translate }}</a>
+        <a routerLink="teams" routerLinkActive="!text-live !border-live" class="shrink-0 px-4 py-2 border-b-2 border-transparent text-xs font-bold tracking-widest uppercase text-ink/55 hover:text-ink transition-colors">{{ 'world_cup.tab.teams' | translate }}</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-7xl mx-auto px-4 md:px-8 py-8">
+    <router-outlet></router-outlet>
+  </div>
+</div>

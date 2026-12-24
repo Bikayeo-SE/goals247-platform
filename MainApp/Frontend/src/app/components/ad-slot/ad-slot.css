@@ -1,0 +1,67 @@
+.ad-slot {
+  width: 100%;
+  border-radius: 18px;
+  border: 1px dashed rgb(var(--c-ink) / 0.18);
+  background:
+    linear-gradient(180deg, rgb(var(--c-brand) / 0.25), transparent 70%),
+    repeating-linear-gradient(
+      135deg,
+      rgb(var(--c-ink) / 0.04) 0,
+      rgb(var(--c-ink) / 0.04) 8px,
+      transparent 8px,
+      transparent 16px
+    );
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.ad-slot--real {
+  border-style: solid;
+  border-color: rgb(var(--c-ink) / 0.10);
+  background: transparent;
+  display: block;
+  padding: 8px;
+}
+
+.ad-slot--real ins.adsbygoogle {
+  width: 100%;
+}
+
+.ad-slot-inner {
+  text-align: center;
+  padding: 16px 14px;
+}
+
+.ad-slot-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgb(var(--c-ink) / 0.55);
+}
+
+.ad-slot-hint {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgb(var(--c-ink) / 0.38);
+}
+
+/* Placement presets */
+.ad-slot--header,
+.ad-slot--footer {
+  border-radius: 14px;
+}
+
+.ad-slot--rail {
+  position: sticky;
+  top: 92px; /* header + breathing room */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-slot {
+    background: rgb(var(--c-brand) / 0.30);
+  }
+}

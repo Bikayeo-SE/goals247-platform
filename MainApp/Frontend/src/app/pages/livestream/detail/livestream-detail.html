@@ -1,0 +1,127 @@
+<div class="livestream-detail-container">
+  <div class="breadcrumb">
+    <a routerLink="/livestream">{{ 'livestream.back' | translate }}</a>
+    <button *ngIf="room()" class="share-btn" (click)="shareRoom()" title="{{ 'livestream.share' | translate }}">
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+      Share
+    </button>
+  </div>
+
+  <div *ngIf="loading()" class="loading-state">
+    <div class="spinner"></div>
+    <p>{{ 'livestream.loading_room' | translate }}</p>
+  </div>
+
+  <div *ngIf="error()" class="error-state">
+    <p>{{ (error() || '') | translate }}</p>
+    <button (click)="loadRoom(roomId!)" class="retry-btn">{{ 'common.retry' | translate }}</button>
+  </div>
+
+  <div *ngIf="room()" class="room-content">
+    <!-- Match Info Header (if available) -->
+    <div *ngIf="room()?.homeTeam && room()?.awayTeam" class="match-header">
+      <div class="match-info">
+        <div class="team-section">
+          <img *ngIf="room()?.homeTeamLogo" [src]="room()?.homeTeamLogo" alt="{{ room()?.homeTeam }}" class="team-logo logo-safe">
+          <div class="team-details">
+            <h2 class="team-name">{{ room()?.homeTeam }}</h2>
+          </div>
+        </div>
+        
+        <div class="score-section">
+          <div class="match-score-display">{{ room()?.matchScore }}</div>
+          <div class="match-status-info">
+            <span class="status-text">{{ room()?.matchStatus === 'NS' ? 'Upcoming' : room()?.matchStatus === 'FT' ? 'Finished' : 'Live' }}</span>
+            <span *ngIf="room()?.matchTime" class="match-time">{{ room()?.matchTime }}</span>
+          </div>
+        </div>
+        
+        <div class="team-section away">
+          <div class="team-details">
+            <h2 class="team-name">{{ room()?.awayTeam }}</h2>
+          </div>
+          <img *ngIf="room()?.awayTeamLogo" [src]="room()?.awayTeamLogo" alt="{{ room()?.awayTeam }}" class="team-logo logo-safe">
+        </div>
+      </div>
+      
+      <div class="match-meta" *ngIf="room()?.venueName">
+        <span class="venue-info">📍 {{ room()?.venueName }}</span>
+      </div>
+    </div>
+
+    <div class="room-grid">
+      <div class="room-main">
+        <div class="video-container" #videoContainer>
+          <div *ngIf="room()?.isActive" class="live-indicator">LIVE</div>
+          <button class="native-pip-btn" (click)="enterNativePip()" title="{{ 'livestream.native_pip' | translate }}">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <aside class="comment-panel">
+        <div class="comment-list" #commentList>
+          <div *ngFor="let c of comments()" class="msg-row" [class.self]="isSelf(c.userId)">
+            <div class="msg" [class.self]="isSelf(c.userId)">
+              <div class="msg-meta">
+                <span *ngIf="isSelf(c.userId)" class="msg-self-label">You</span>
+                <span *ngIf="!isSelf(c.userId)" class="msg-name">{{ c.name }}</span>
+                <span class="msg-time">{{ c.createdAtUtc ? (c.createdAtUtc | date:'shortTime') : '' }}</span>
+              </div>
+              <div class="msg-body">{{ c.content }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="comment-foot">
+          <div *ngIf="commentError()" class="comment-error">{{ (commentError() || '') | translate }}</div>
+
+          <div *ngIf="!authService.user()" class="comment-cta">
+            <a class="comment-btn-secondary" [routerLink]="['/auth/login']" [queryParams]="{ returnUrl: '/livestream/' + roomId }">
+              {{ 'comments.login_to_comment' | translate }}
+            </a>
+            <a class="comment-btn-ghost" [routerLink]="['/auth/register']" [queryParams]="{ returnUrl: '/livestream/' + roomId }">
+              {{ 'auth.register' | translate }}
+            </a>
+          </div>
+
+          <div *ngIf="authService.user() as u" class="comment-composer">
+            <div class="emoji-wrap">
+              <button type="button" class="comment-icon" (click)="toggleEmoji()" [disabled]="!u.isActive">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </button>
+              <div *ngIf="emojiOpen()" class="emoji-pop">
+                <button
+                  *ngFor="let e of emojiList"
+                  type="button"
+                  class="emoji-btn"
+                  (click)="pickEmoji(e)"
+                >
+                  {{ e }}
+                </button>
+              </div>
+            </div>
+            <textarea
+              #commentTextarea
+              class="comment-textarea"
+              [disabled]="!u.isActive"
+              [placeholder]="u.isActive ? ('comments.placeholder' | translate) : ('comments.inactive_placeholder' | translate)"
+              name="comment"
+              [(ngModel)]="commentDraft"
+              (keydown)="onComposerKeydown($event)"
+            ></textarea>
+            <button class="comment-send" type="button" (click)="sendComment()" [disabled]="!u.isActive || !commentDraft.trim()">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M22 2L11 13"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M22 2l-7 20-4-9-9-4 20-7z"></path>
+              </svg>
+              {{ 'comments.send' | translate }}
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>

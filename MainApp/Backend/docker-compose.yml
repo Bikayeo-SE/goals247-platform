@@ -1,0 +1,81 @@
+version: '3.8'
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: mainapp_mongo
+    restart: always
+    command: ["mongod", "--bind_ip_all"]
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USERNAME}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD}
+      - MONGO_INITDB_DATABASE=admin
+      - MONGO_APP_USERNAME=${MONGO_APP_USERNAME}
+      - MONGO_APP_PASSWORD=${MONGO_APP_PASSWORD}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mainapp_mongo_data:/data/db
+      - ./mongo-init/01-init-users.js:/docker-entrypoint-initdb.d/01-init-users.js:ro
+
+  backend:
+    build:
+      context: .
+      dockerfile: Api/Dockerfile
+    image: ghcr.io/your-org/mainapp-backend:latest
+    container_name: mainapp_backend
+    ports:
+      - "5250:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__MongoDb=mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@mongo:27017/mainapp?authSource=admin
+      - MongoDbSettings__DatabaseName=mainapp
+      - ConnectionStrings__Redis=mainapp_redis:6379
+      - ApiFootball__ApiKey=${API_FOOTBALL_KEY}
+    depends_on:
+      - redis
+      - mongo
+    restart: always
+
+  crawler:
+    build:
+      context: .
+      dockerfile: Workers/Dockerfile
+    image: ghcr.io/your-org/mainapp-crawler:latest
+    container_name: mainapp_crawler
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__MongoDb=mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@mongo:27017/mainapp?authSource=admin
+      - MongoDbSettings__DatabaseName=mainapp
+      - ConnectionStrings__Redis=mainapp_redis:6379
+      - ApiFootball__ApiKey=${API_FOOTBALL_KEY}
+    depends_on:
+      - redis
+      - mongo
+    restart: always
+
+  frontend:
+    build:
+      context: ../Frontend
+      dockerfile: Dockerfile
+    image: ghcr.io/your-org/mainapp-frontend:latest
+    container_name: mainapp_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: always
+
+  redis:
+    image: redis:alpine
+    container_name: mainapp_redis
+    ports:
+      - "6379:6379"
+    restart: always
+
+volumes:
+  mainapp_mongo_data:
+
+
+

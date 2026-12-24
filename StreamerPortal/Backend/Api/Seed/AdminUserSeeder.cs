@@ -1,0 +1,57 @@
+using Application.Interfaces;
+using Domain.Entities;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using System;
+using System.Threading.Tasks;
+
+namespace Api.Seed
+{
+    public static class AdminUserSeeder
+    {
+        public static async Task SeedAsync(IServiceProvider services, IConfiguration configuration, IHostEnvironment env)
+        {
+            var enabledValue = configuration["SeedAdmin:Enabled"];
+            var enabled = env.IsDevelopment();
+            if (!string.IsNullOrWhiteSpace(enabledValue) && bool.TryParse(enabledValue, out var parsedEnabled))
+            {
+                enabled = parsedEnabled;
+            }
+
+            if (!enabled)
+            {
+                return;
+            }
+
+            var username = configuration["SeedAdmin:Username"] ?? "admin";
+            var password = configuration["SeedAdmin:Password"] ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                return;
+            }
+
+            var repo = services.GetRequiredService<IUserRepository>();
+            var existing = await repo.GetByUsernameAsync(username);
+            var hash = BCrypt.Net.BCrypt.HashPassword(password);
+
+            if (existing == null)
+            {
+                var user = new User
+                {
+                    Username = username,
+                    PasswordHash = hash,
+                    Role = "Admin"
+                };
+
+                await repo.CreateAsync(user);
+                return;
+            }
+
+            if (existing.Role != "Admin" || !BCrypt.Net.BCrypt.Verify(password, existing.PasswordHash))
+            {
+                await repo.UpdateCredentialsAsync(username, hash, "Admin");
+            }
+        }
+    }
+}

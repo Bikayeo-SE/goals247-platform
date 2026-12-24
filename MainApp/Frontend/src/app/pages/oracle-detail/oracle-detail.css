@@ -1,0 +1,368 @@
+.oracle-hero {
+  border: 1px solid rgb(var(--c-ink) / 0.12);
+  background:
+    radial-gradient(1200px 700px at 20% 20%, rgb(var(--c-live) / 0.08), transparent 55%),
+    radial-gradient(900px 500px at 80% 30%, rgb(var(--c-info) / 0.08), transparent 60%),
+    rgb(var(--c-surface) / 0.92);
+  padding: 22px;
+  border-radius: 18px;
+}
+
+.oracle-hero__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.oracle-hero__grid {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 18px;
+  align-items: center;
+}
+
+.oracle-team {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.oracle-team--right {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.oracle-team__logo {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.oracle-team__name {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: rgb(var(--c-ink) / 0.90);
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oracle-center {
+  text-align: center;
+}
+
+.oracle-center__score {
+  font-size: 54px;
+  letter-spacing: -0.02em;
+  color: rgb(var(--c-ink) / 0.92);
+  line-height: 1;
+}
+
+.oracle-center__winner {
+  margin-top: 8px;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(var(--c-ink) / 0.68);
+}
+
+.oracle-center__updated {
+  margin-top: 10px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(var(--c-ink) / 0.45);
+}
+
+.oracle-consensus {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.oracle-consensus__row {
+  display: grid;
+  grid-template-columns: 140px 1fr 64px;
+  gap: 12px;
+  align-items: center;
+}
+
+.oracle-consensus__label {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(var(--c-ink) / 0.55);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oracle-consensus__bar {
+  height: 10px;
+  background: rgb(var(--c-ink) / 0.08);
+  border: 1px solid rgb(var(--c-ink) / 0.12);
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.oracle-consensus__fill {
+  height: 100%;
+}
+
+.oracle-consensus__fill--home {
+  background: rgba(59, 130, 246, 0.8);
+}
+
+.oracle-consensus__fill--draw {
+  background: rgba(234, 179, 8, 0.85);
+}
+
+.oracle-consensus__fill--away {
+  background: rgba(34, 197, 94, 0.85);
+}
+
+.oracle-consensus__pct {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 12px;
+  color: rgb(var(--c-ink) / 0.70);
+  text-align: right;
+}
+
+.oracle-consensus__footer {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.oracle-section {
+  border: 1px solid rgb(var(--c-ink) / 0.10);
+  background: rgb(var(--c-surface) / 0.88);
+  padding: 18px;
+  border-radius: 18px;
+}
+
+.oracle-section__title {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(var(--c-ink) / 0.55);
+  margin-bottom: 14px;
+}
+
+.oracle-scores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.oracle-score-card {
+  border: 1px solid rgb(var(--c-ink) / 0.10);
+  background: rgb(var(--c-brand) / 0.35);
+  padding: 14px;
+  border-radius: 14px;
+}
+
+.oracle-score-card__k {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgb(var(--c-ink) / 0.50);
+}
+
+.oracle-score-card__v {
+  margin-top: 10px;
+  font-size: 26px;
+  color: rgb(var(--c-ink) / 0.88);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+.oracle-score-card__s {
+  margin-top: 8px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(var(--c-ink) / 0.45);
+}
+
+.oracle-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.oracle-metric {
+  border: 1px solid rgb(var(--c-ink) / 0.10);
+  padding: 12px;
+  background: rgb(var(--c-surface) / 0.82);
+  border-radius: 14px;
+}
+
+.oracle-metric__k {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgb(var(--c-ink) / 0.50);
+}
+
+.oracle-metric__v {
+  margin-top: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  color: rgb(var(--c-ink) / 0.72);
+}
+
+.oracle-last5 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.oracle-last5__team {
+  border: 1px solid rgb(var(--c-ink) / 0.10);
+  background: rgb(var(--c-surface) / 0.82);
+  padding: 14px;
+  border-radius: 14px;
+}
+
+.oracle-last5__name {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgb(var(--c-ink) / 0.76);
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+
+.oracle-last5__name--right {
+  text-align: right;
+}
+
+.oracle-last5__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid rgb(var(--c-ink) / 0.10);
+}
+
+.oracle-last5__row:first-of-type {
+  border-top: 0;
+}
+
+.oracle-last5__k {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(var(--c-ink) / 0.48);
+}
+
+.oracle-last5__v {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  color: rgb(var(--c-ink) / 0.78);
+}
+
+.oracle-h2h__row {
+  display: grid;
+  grid-template-columns: 1.2fr 1.5fr 1.3fr;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid rgb(var(--c-ink) / 0.10);
+}
+
+.oracle-h2h__row:first-child {
+  border-top: 0;
+}
+
+.oracle-h2h__teams {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oracle-h2h__score {
+  font-size: 12px;
+  color: rgb(var(--c-ink) / 0.60);
+  text-align: right;
+}
+
+.confidence-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid rgb(var(--c-ink) / 0.14);
+  background: rgb(var(--c-brand) / 0.35);
+  color: rgb(var(--c-ink) / 0.70);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.confidence-chip[data-level="High"] {
+  border-color: rgba(34, 197, 94, 0.45);
+  color: rgba(34, 197, 94, 0.95);
+}
+
+.confidence-chip[data-level="Medium"] {
+  border-color: rgba(234, 179, 8, 0.50);
+  color: rgba(234, 179, 8, 0.95);
+}
+
+.confidence-chip[data-level="Low"] {
+  border-color: rgba(239, 68, 68, 0.45);
+  color: rgba(239, 68, 68, 0.90);
+}
+
+@media (max-width: 768px) {
+  .oracle-hero__grid {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .oracle-team,
+  .oracle-team--right {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .oracle-consensus__row {
+    grid-template-columns: 1fr;
+  }
+
+  .oracle-consensus__pct {
+    text-align: left;
+  }
+
+  .oracle-scores {
+    grid-template-columns: 1fr;
+  }
+
+  .oracle-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .oracle-last5 {
+    grid-template-columns: 1fr;
+  }
+
+  .oracle-h2h__row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .oracle-h2h__score {
+    text-align: left;
+  }
+}

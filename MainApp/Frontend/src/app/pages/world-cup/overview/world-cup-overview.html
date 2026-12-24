@@ -1,0 +1,115 @@
+<main class="grid grid-cols-1 lg:grid-cols-3 gap-8" role="main" aria-label="World Cup overview">
+  <div class="lg:col-span-2 space-y-10">
+    <!-- Live Matches Section -->
+    <section class="glass-panel rounded-2xl p-6 md:p-8 overflow-hidden relative" aria-labelledby="live-matches-heading">
+      <div class="absolute inset-0 bg-gradient-to-r from-live/10 via-transparent to-accent/10 pointer-events-none"></div>
+      <div class="relative">
+        <div class="flex items-center justify-between gap-4 mb-6">
+          <div>
+            <div class="text-[10px] tracking-[0.35em] uppercase text-ink/60 font-bold">{{ 'world_cup.section.featured' | translate }}</div>
+            <h1 id="live-matches-heading" class="text-2xl md:text-3xl font-bold mt-2">{{ 'world_cup.section.live_now' | translate }}</h1>
+          </div>
+          <div class="text-xs text-ink/55 font-bold tracking-widest uppercase" aria-live="polite">
+            {{ liveMatches().length }} {{ 'world_cup.matches' | translate }}
+          </div>
+        </div>
+
+        <div *ngIf="liveMatches().length > 0; else noLive" class="border-t border-ink/10">
+          <app-match-card *ngFor="let m of liveMatches()" [match]="m" [isUpcoming]="false" [now]="now()"></app-match-card>
+        </div>
+
+        <ng-template #noLive>
+          <div class="text-center py-10 text-ink/55 font-score tracking-widest uppercase border border-ink/10 rounded-xl bg-brand/25">
+            {{ 'world_cup.no_live' | translate }}
+          </div>
+        </ng-template>
+      </div>
+    </section>
+
+    <!-- Upcoming Matches Section -->
+    <section class="space-y-4" aria-labelledby="upcoming-matches-heading">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <div class="text-[10px] tracking-[0.35em] uppercase text-ink/60 font-bold">{{ 'world_cup.section.schedule' | translate }}</div>
+          <h2 id="upcoming-matches-heading" class="text-2xl md:text-3xl font-bold mt-2">{{ 'world_cup.section.up_next' | translate }}</h2>
+        </div>
+        <a routerLink="../schedule" class="text-xs font-bold tracking-widest uppercase text-live hover:text-ink transition-colors" title="View all upcoming World Cup matches">{{ 'world_cup.view_all' | translate }}</a>
+      </div>
+
+      <div class="glass-panel rounded-2xl overflow-hidden border border-ink/10">
+        <div *ngIf="upcomingMatches().length > 0; else noUpcoming" class="border-t border-ink/10">
+          <app-match-card *ngFor="let m of upcomingMatches()" [match]="m" [isUpcoming]="isUpcoming(m.date)" [now]="now()"></app-match-card>
+        </div>
+        <ng-template #noUpcoming>
+          <div class="p-10 text-center text-ink/55 font-score tracking-widest uppercase">
+            {{ 'world_cup.no_upcoming' | translate }}
+          </div>
+        </ng-template>
+      </div>
+    </section>
+  </div>
+
+  <!-- Sidebar -->
+  <aside class="space-y-8" role="complementary" aria-label="World Cup standings and statistics">
+    <!-- Standings Section -->
+    <section class="glass-panel rounded-2xl p-6 border border-ink/10" aria-labelledby="standings-heading">
+      <div class="flex items-center justify-between gap-4 mb-4">
+        <h3 id="standings-heading" class="text-lg font-bold tracking-wide uppercase">{{ 'world_cup.section.standings' | translate }}</h3>
+        <a routerLink="../groups" class="text-xs font-bold tracking-widest uppercase text-live hover:text-ink transition-colors" title="View complete World Cup standings">{{ 'world_cup.view_all' | translate }}</a>
+      </div>
+
+      <div *ngIf="standingsPreview().length > 0; else noStandings" class="space-y-2">
+        <a *ngFor="let r of standingsPreview()" [routerLink]="['/teams', r.teamId]" class="flex items-center justify-between gap-3 rounded-xl bg-surface border border-ink/10 px-4 py-3 hover:bg-brand/25 transition-colors" [title]="'View ' + r.teamName + ' standings and details'">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-8 text-center font-score text-2xl text-ink/60" aria-label="'Rank ' + r.rank">{{ r.rank }}</div>
+            <div class="min-w-0">
+              <div class="font-bold truncate">{{ r.teamName }}</div>
+              <div class="text-[10px] tracking-widest uppercase text-ink/45">{{ 'standings.played' | translate }} {{ r.all.played || 0 }}</div>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-score text-2xl font-bold text-live leading-none" [attr.aria-label]="r.points + ' points'">{{ r.points }}</div>
+            <div class="text-[10px] tracking-widest uppercase text-ink/45">{{ 'standings.points' | translate }}</div>
+          </div>
+        </a>
+      </div>
+
+      <ng-template #noStandings>
+        <div class="p-10 text-center text-ink/55 font-score tracking-widest uppercase">
+          {{ 'standings.no_data' | translate }}
+        </div>
+      </ng-template>
+    </section>
+
+    <!-- Top Scorers Section -->
+    <section class="glass-panel rounded-2xl p-6 border border-ink/10" aria-labelledby="top-scorers-heading">
+      <div class="flex items-center justify-between gap-4 mb-4">
+        <h3 id="top-scorers-heading" class="text-lg font-bold tracking-wide uppercase">{{ 'standings.top_scorers' | translate }}</h3>
+        <a routerLink="../groups" class="text-xs font-bold tracking-widest uppercase text-live hover:text-ink transition-colors" title="View all top scorers">{{ 'world_cup.view_all' | translate }}</a>
+      </div>
+
+      <div *ngIf="topScorersPreview().length > 0; else noScorers" class="space-y-3">
+        <div *ngFor="let s of topScorersPreview(); let i = index" class="flex items-center gap-3 rounded-xl bg-surface border border-ink/10 px-4 py-3 cursor-pointer hover:bg-brand/25 transition-colors" (click)="goPlayer(s.playerId)" [title]="s.playerName + ' - ' + s.goals + ' goals'">
+          <div class="w-6 text-center font-score text-2xl text-ink/30" aria-label="'Position ' + (i + 1)">{{ i + 1 }}</div>
+          <div class="w-10 h-10 rounded-full bg-surface flex items-center justify-center overflow-hidden border border-ink/10 shrink-0">
+            <img [src]="s.playerPhoto" 
+                 class="w-full h-full object-cover" 
+                 [alt]="s.playerName + ' from ' + s.teamName" 
+                 [title]="s.playerName + ' (' + s.teamName + ')'">
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="font-bold truncate">{{ s.playerName || ('common.unknown' | translate) }}</div>
+            <div class="text-xs text-ink/55 truncate cursor-pointer hover:text-ink transition-colors" (click)="goTeam($event, s.teamId)" [title]="'View ' + s.teamName + ' profile'">{{ s.teamName || ('common.unknown' | translate) }}</div>
+          </div>
+          <div class="font-score text-2xl font-bold text-live" [attr.aria-label]="s.goals + ' goals'">{{ s.goals }}</div>
+        </div>
+      </div>
+
+      <ng-template #noScorers>
+        <div class="p-10 text-center text-ink/55 font-score tracking-widest uppercase">
+          {{ 'world_cup.no_scorers' | translate }}
+        </div>
+      </ng-template>
+    </section>
+  </aside>
+</main>

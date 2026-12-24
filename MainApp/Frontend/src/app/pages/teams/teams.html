@@ -1,0 +1,89 @@
+<!-- Team Profile (Team History Room) -->
+<div class="min-h-screen bg-canvas pb-12">
+
+  <!-- Header -->
+  <div class="mb-12 px-4 md:px-8 pt-8">
+    <h1 class="text-4xl md:text-5xl font-bold tracking-tight mb-2">{{ 'teams.title' | translate | uppercase }}</h1>
+    <p class="text-ink/55 font-score tracking-widest uppercase">{{ 'teams.subtitle' | translate }}</p>
+  </div>
+
+  <!-- Filters & Search -->
+  <div class="flex flex-col md:flex-row gap-4 mb-10 px-4 md:px-8">
+    <!-- League Select -->
+    <select 
+      class="w-full md:w-64 bg-surface border border-ink/10 rounded-lg p-3 text-ink focus:outline-none focus:border-live transition-colors"
+      [value]="selectedLeagueId"
+      (change)="onLeagueChange($event)">
+      <option *ngFor="let l of leagueService.leagues()" [value]="l.leagueId">
+        {{ l.name }}
+      </option>
+    </select>
+
+    <!-- Season Select -->
+    <select 
+      *ngIf="selectedLeague?.availableSeasons?.length"
+      class="w-full md:w-40 bg-surface border border-ink/10 rounded-lg p-3 text-ink focus:outline-none focus:border-live transition-colors"
+      [value]="selectedSeason"
+      (change)="onSeasonChange($event)">
+      <option *ngFor="let s of selectedLeague!.availableSeasons" [value]="s.year">
+        {{ 'standings.season' | translate }} {{ formatSeasonName(s.year, selectedLeague!.availableSeasons) }}
+      </option>
+    </select>
+
+    <!-- Search Input -->
+    <div class="relative flex-grow">
+      <input 
+        type="text" 
+        [(ngModel)]="searchTerm"
+        (keyup.enter)="search()"
+        [placeholder]="'teams.searchPlaceholder' | translate"
+        class="w-full bg-surface border border-ink/10 rounded-lg py-3 px-4 pl-12 text-ink focus:outline-none focus:border-live transition-colors"
+      >
+      <svg class="w-5 h-5 absolute left-4 top-3.5 text-ink/45" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+    </div>
+  </div>
+  
+  <div *ngIf="teamService.loading()" class="flex justify-center items-center h-[40vh]">
+    <div class="w-12 h-12 border-4 border-ink/15 border-t-live rounded-full animate-spin"></div>
+  </div>
+
+  <ng-container *ngIf="!teamService.loading()">
+    <ng-container *ngIf="teamService.teams().length > 0; else noData">
+      <div class="px-4 md:px-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+        
+        <!-- Team Card -->
+        <a *ngFor="let team of teamService.teams()" [routerLink]="['/teams', team.id]" class="group relative bg-surface border border-ink/10 rounded-2xl p-6 hover:bg-brand/25 hover:border-live/40 transition-all duration-300 cursor-pointer overflow-hidden flex flex-col items-center text-center">
+          
+          <!-- Background Glow Effect -->
+          <div class="absolute inset-0 bg-gradient-to-b from-transparent to-brand/40 z-0"></div>
+          <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-brand/40 rounded-full blur-2xl group-hover:bg-live/15 transition-colors duration-500 z-0"></div>
+          
+          <div class="relative z-10 flex flex-col items-center">
+            <span class="logo-plate w-20 h-20 md:w-24 md:h-24 p-2 md:p-3">
+              <img [src]="team.logo" class="logo-safe group-hover:scale-110 transition-transform duration-500" [alt]="team.name">
+            </span>
+            <h2 class="text-lg md:text-xl font-bold mt-4 tracking-tight group-hover:text-live transition-colors">{{ team.name }}</h2>
+            
+            <div class="flex items-center justify-center gap-3 mt-3 text-xs text-ink/60 font-medium">
+              <span *ngIf="team.country" class="flex items-center gap-1">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                {{ team.country }}
+              </span>
+              <span *ngIf="team.founded" class="flex items-center gap-1">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                {{ team.founded }}
+              </span>
+            </div>
+          </div>
+        </a>
+
+      </div>
+    </ng-container>
+    
+    <ng-template #noData>
+      <div class="flex justify-center items-center h-[40vh] text-ink/45 font-score tracking-widest uppercase">
+        No team data. Please use the search bar.
+      </div>
+    </ng-template>
+  </ng-container>
+</div>

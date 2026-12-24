@@ -1,0 +1,464 @@
+<!-- The Arena (Match Detail) -->
+<div class="relative min-h-screen bg-canvas text-ink" *ngIf="!loading && match">
+  
+  <!-- Hero / Stadium Background -->
+  <div class="relative min-h-[35vh] md:min-h-[350px] flex items-center justify-center overflow-hidden">
+    <!-- Stadium background (only when venueId exists; if image fails -> hidden, fallback is gradient) -->
+    <img
+      *ngIf="match.venueId"
+      [src]="'https://media.api-sports.io/football/venues/' + match.venueId + '.png'"
+      onerror="this.style.display='none'"
+      class="absolute inset-0 w-full h-full object-cover z-0"
+      alt="Stadium"
+    />
+
+    <!-- Overlay for readability / fallback background -->
+    <div class="absolute inset-0 bg-gradient-to-b from-brand/70 via-canvas/80 to-canvas z-10"></div>
+
+    <!-- Score & Both Teams -->
+    <div class="relative z-20 w-full max-w-5xl px-2 sm:px-4 flex items-center justify-between">
+      
+      <!-- Home Team -->
+      <a [routerLink]="['/teams', match.homeTeamId]" class="flex flex-col items-center space-y-4 sm:space-y-6 w-1/3 cursor-pointer hover:opacity-80 transition-opacity">
+        <span class="logo-plate w-16 h-16 sm:w-24 sm:h-24 md:w-32 md:h-32 p-2 sm:p-3 md:p-4">
+          <img [src]="match.homeTeamLogo" class="logo-safe">
+        </span>
+        <h1 class="text-sm sm:text-xl md:text-3xl font-bold tracking-wide text-center uppercase break-words text-ink">{{ match.homeTeamName }}</h1>
+      </a>
+
+      <!-- Score Center -->
+      <div class="flex flex-col items-center justify-center w-1/3">
+        <div *ngIf="['1H', '2H', 'HT', 'ET', 'BT', 'P', 'SUSP', 'INT', 'Live', 'LIVE'].includes(match.status)" 
+             class="text-[10px] sm:text-xs uppercase tracking-[0.2em] text-live mb-2 sm:mb-4 font-bold flex items-center gap-2">
+          <div class="w-2 h-2 bg-live rounded-full animate-pulse"></div>
+          {{ match.elapsed }}'
+        </div>
+        <div *ngIf="!['1H', '2H', 'HT', 'ET', 'BT', 'P', 'SUSP', 'INT', 'Live', 'LIVE'].includes(match.status)" 
+             class="text-[10px] sm:text-xs uppercase tracking-[0.2em] text-ink/55 mb-2 sm:mb-4 font-bold text-center">
+          {{ match.status }}
+        </div>
+        
+        <div class="text-[10px] sm:text-sm tracking-widest text-ink/70 mb-2 sm:mb-4 font-medium text-center">
+          {{ formatDateTime(match.date) }}
+        </div>
+
+        <div *ngIf="match.venueName || match.venueCity" class="text-[10px] sm:text-xs tracking-widest text-ink/50 mb-3 sm:mb-5 font-bold text-center uppercase">
+          {{ match.venueName || '' }}{{ (match.venueName && match.venueCity) ? ' · ' : '' }}{{ match.venueCity || '' }}
+        </div>
+        
+        <div class="text-4xl sm:text-6xl md:text-8xl font-score font-bold tracking-widest text-ink drop-shadow-lg leading-none whitespace-nowrap" [class.score-bump]="scoreBump()">
+          {{ match.homeScore !== null ? match.homeScore : '-' }} <span class="text-ink/20 mx-1 sm:mx-2">:</span> {{ match.awayScore !== null ? match.awayScore : '-' }}
+        </div>
+        
+        <div class="text-ink/45 mt-4 sm:mt-6 text-[10px] sm:text-sm tracking-widest uppercase font-medium text-center line-clamp-2">{{ match.leagueName }}</div>
+      </div>
+
+      <!-- Away Team -->
+      <a [routerLink]="['/teams', match.awayTeamId]" class="flex flex-col items-center space-y-4 sm:space-y-6 w-1/3 cursor-pointer hover:opacity-80 transition-opacity">
+        <span class="logo-plate w-16 h-16 sm:w-24 sm:h-24 md:w-32 md:h-32 p-2 sm:p-3 md:p-4">
+          <img [src]="match.awayTeamLogo" class="logo-safe">
+        </span>
+        <h1 class="text-sm sm:text-xl md:text-3xl font-bold tracking-wide text-center uppercase break-words text-ink">{{ match.awayTeamName }}</h1>
+      </a>
+
+    </div>
+  </div>
+
+  <!-- Sticky Tab Navigation -->
+  <div #detailTabsBar class="sticky z-40 border-b border-ink/10 bg-surface/95 backdrop-blur-xl -mx-4 px-4 md:mx-0 md:px-0" [style.top]="'var(--sticky-top-offset)'">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-4">
+      <div class="flex justify-start md:justify-center space-x-6 md:space-x-12 overflow-x-auto whitespace-nowrap no-scrollbar">
+        <button *ngFor="let tab of tabs" 
+                (click)="setTab(tab)"
+                [ngClass]="{'border-live text-live': activeTab === tab, 'border-transparent text-ink/45 hover:text-ink/70': activeTab !== tab}"
+                class="py-5 border-b-2 font-medium tracking-wider uppercase text-xs md:text-sm transition-colors">
+          {{ tabLabelKeys[tab] | translate }}
+        </button>
+      </div>
+
+      <div class="shrink-0 text-[10px] font-bold tracking-widest uppercase">
+        <span *ngIf="matchService.connectionState() === 'reconnecting'" class="text-danger">{{ 'realtime.reconnecting' | translate }}</span>
+        <span *ngIf="matchService.connectionState() === 'disconnected'" class="text-ink/45">{{ 'realtime.offline' | translate }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Content Area -->
+  <div class="max-w-4xl mx-auto px-4 py-12">
+    
+    <!-- TIMELINE TAB -->
+    <div *ngIf="activeTab === 'Timeline'" class="space-y-8 animate-fade-in-up">
+      <div *ngIf="!details?.events?.length" class="text-center py-20 text-gray-500 tracking-widest uppercase text-sm">
+        {{ 'match.noTimeline' | translate }}
+      </div>
+      
+      <div class="relative border-l border-ink/12 ml-4 space-y-8 pb-10">
+        <div *ngFor="let event of details?.events" class="relative pl-12">
+          <div class="absolute left-[-17px] top-1 bg-canvas border-2 border-ink/15 w-8 h-8 rounded-full flex items-center justify-center z-10">
+            <span class="text-[10px] font-bold">{{ event.time }}'</span>
+          </div>
+
+          <div class="bg-surface border border-ink/10 px-4 py-3 inline-flex items-center gap-4 max-w-xl rounded-xl">
+            <span class="text-xl">{{ getEventIcon(event.type, event.detail) }}</span>
+            <div>
+              <a *ngIf="event.playerId" [routerLink]="['/players', event.playerId]" class="font-bold text-ink hover:text-live transition-colors">
+                {{ event.playerName }}
+              </a>
+              <div *ngIf="!event.playerId" class="font-bold text-ink">{{ event.playerName }}</div>
+              <div class="text-xs text-ink/60 mt-1" *ngIf="event.assistName">
+                {{ 'match.assist' | translate }}:
+                <a *ngIf="event.assistId" [routerLink]="['/players', event.assistId]" class="hover:text-ink transition-colors">
+                  {{ event.assistName }}
+                </a>
+                <ng-container *ngIf="!event.assistId">{{ event.assistName }}</ng-container>
+              </div>
+              <div class="text-xs text-ink/45 uppercase tracking-widest mt-1">{{ event.detail }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS TAB -->
+    <div *ngIf="activeTab === 'Stats'" class="space-y-6 animate-fade-in-up">
+      <div *ngIf="getUniqueStatTypes().length === 0" class="text-center py-20 text-gray-500 tracking-widest uppercase text-sm">
+        {{ 'match.noStats' | translate }}
+      </div>
+      
+      <div *ngFor="let statType of getUniqueStatTypes()" class="py-4">
+        <div class="flex justify-between items-end mb-2">
+          <span class="text-xl font-score font-bold">{{ getStatValue(match.homeTeamId, statType) }}</span>
+          <span class="text-xs uppercase tracking-widest text-gray-400">{{ getStatTypeKey(statType) | translate }}</span>
+          <span class="text-xl font-score font-bold">{{ getStatValue(match.awayTeamId, statType) }}</span>
+        </div>
+        <div class="flex h-1.5 bg-ink/10 rounded-full overflow-hidden">
+          <div class="bg-ink/65 transition-all duration-1000" [style.width.%]="getStatPercentage(getStatValue(match.homeTeamId, statType), getStatValue(match.awayTeamId, statType), true)"></div>
+          <div class="bg-ink/25 transition-all duration-1000" [style.width.%]="getStatPercentage(getStatValue(match.homeTeamId, statType), getStatValue(match.awayTeamId, statType), false)"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LINEUPS TAB -->
+    <div *ngIf="activeTab === 'Lineups'" class="space-y-12 animate-fade-in-up">
+      <div *ngIf="!details?.lineups?.home" class="text-center py-20 text-gray-500 tracking-widest uppercase text-sm">
+        {{ 'match.no_lineups' | translate }}
+      </div>
+      
+      <div *ngIf="details?.lineups?.home" class="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-8">
+        <!-- Home Lineup -->
+        <div>
+          <div class="flex justify-between items-end border-b border-ink/10 pb-4 mb-6">
+            <h3 class="text-lg font-bold tracking-widest uppercase">{{ match.homeTeamName }}</h3>
+            <span class="text-live text-sm font-score tracking-widest">{{ details?.lineups?.home?.formation }}</span>
+          </div>
+          <div class="space-y-1 mb-8">
+            <div class="text-xs text-gray-500 tracking-widest uppercase mb-4">{{ 'match.starting_xi' | translate }}</div>
+            <div *ngFor="let p of details?.lineups?.home?.startingXI" class="flex items-center justify-between py-3 border-b border-ink/10 hover:bg-brand/25 rounded-lg px-2">
+              <a *ngIf="p.playerId" [routerLink]="['/players', p.playerId]" class="flex items-center gap-4 hover:text-live transition-colors">
+                <span class="w-6 text-center text-gray-500 font-score text-lg">{{ p.number }}</span>
+                <img [src]="'https://media.api-sports.io/football/players/' + p.playerId + '.png'" onerror="this.src='https://via.placeholder.com/150?text=Avatar'" class="w-8 h-8 rounded-full object-cover border border-ink/10" [alt]="p.name">
+                <span class="font-medium">{{ p.name }}</span>
+              </a>
+              <div *ngIf="!p.playerId" class="flex items-center gap-4">
+                <span class="w-6 text-center text-gray-500 font-score text-lg">{{ p.number }}</span>
+                <img [src]="'https://media.api-sports.io/football/players/' + p.playerId + '.png'" onerror="this.src='https://via.placeholder.com/150?text=Avatar'" class="w-8 h-8 rounded-full object-cover border border-ink/10" [alt]="p.name">
+                <span class="font-medium">{{ p.name }}</span>
+              </div>
+              <span class="text-xs text-gray-500 w-12 text-center truncate" [title]="p.position">{{ getPositionKey(p.position) | translate }}</span>
+            </div>
+          </div>
+          <div class="space-y-1">
+            <div class="text-xs text-gray-500 tracking-widest uppercase mb-4">{{ 'match.substitutes' | translate }}</div>
+            <div *ngFor="let p of details?.lineups?.home?.substitutes" class="flex items-center justify-between py-3 border-b border-ink/10 hover:bg-brand/25 rounded-lg px-2 opacity-70 hover:opacity-100">
+              <a *ngIf="p.playerId" [routerLink]="['/players', p.playerId]" class="flex items-center gap-4 hover:text-live transition-colors">
+                <span class="w-6 text-center text-gray-500 font-score text-lg">{{ p.number }}</span>
+                <img [src]="'https://media.api-sports.io/football/players/' + p.playerId + '.png'" onerror="this.src='https://via.placeholder.com/150?text=Avatar'" class="w-8 h-8 rounded-full object-cover border border-ink/10" [alt]="p.name">
+                <span class="font-medium">{{ p.name }}</span>
+              </a>
+              <div *ngIf="!p.playerId" class="flex items-center gap-4">
+                <span class="w-6 text-center text-gray-500 font-score text-lg">{{ p.number }}</span>
+                <img [src]="'https://media.api-sports.io/football/players/' + p.playerId + '.png'" onerror="this.src='https://via.placeholder.com/150?text=Avatar'" class="w-8 h-8 rounded-full object-cover border border-ink/10" [alt]="p.name">
+                <span class="font-medium">{{ p.name }}</span>
+              </div>
+              <span class="text-xs text-gray-500 w-12 text-center truncate" [title]="p.position">{{ getPositionKey(p.position) | translate }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Away Lineup -->
+        <div>
+          <div class="flex justify-between items-end border-b border-ink/10 pb-4 mb-6">
+            <h3 class="text-lg font-bold tracking-widest uppercase">{{ match.awayTeamName }}</h3>
+            <span class="text-live text-sm font-score tracking-widest">{{ details?.lineups?.away?.formation }}</span>
+          </div>
+          <div class="space-y-1 mb-8">
+            <div class="text-xs text-gray-500 tracking-widest uppercase mb-4">{{ 'match.starting_xi' | translate }}</div>
+            <div *ngFor="let p of details?.lineups?.away?.startingXI" class="flex items-center justify-between py-3 border-b border-ink/10 hover:bg-brand/25 rounded-lg px-2">
+              <a *ngIf="p.playerId" [routerLink]="['/players', p.playerId]" class="flex items-center gap-4 hover:text-live transition-colors">
+                <span class="w-6 text-center text-gray-500 font-score text-lg">{{ p.number }}</span>
+                <img [src]="'https://media.api-sports.io/football/players/' + p.playerId + '.png'" onerror="this.src='https://via.placeholder.com/150?text=Avatar'" class="w-8 h-8 rounded-full object-cover border border-ink/10" [alt]="p.name">
+                <span class="font-medium">{{ p.name }}</span>
+              </a>
+              <div *ngIf="!p.playerId" class="flex items-center gap-4">
+                <span class="w-6 text-center text-gray-500 font-score text-lg">{{ p.number }}</span>
+                <img [src]="'https://media.api-sports.io/football/players/' + p.playerId + '.png'" onerror="this.src='https://via.placeholder.com/150?text=Avatar'" class="w-8 h-8 rounded-full object-cover border border-ink/10" [alt]="p.name">
+                <span class="font-medium">{{ p.name }}</span>
+              </div>
+              <span class="text-xs text-gray-500 w-12 text-center truncate" [title]="p.position">{{ getPositionKey(p.position) | translate }}</span>
+            </div>
+          </div>
+          <div class="space-y-1">
+            <div class="text-xs text-gray-500 tracking-widest uppercase mb-4">{{ 'match.substitutes' | translate }}</div>
+            <div *ngFor="let p of details?.lineups?.away?.substitutes" class="flex items-center justify-between py-3 border-b border-ink/10 hover:bg-brand/25 rounded-lg px-2 opacity-70 hover:opacity-100">
+              <a *ngIf="p.playerId" [routerLink]="['/players', p.playerId]" class="flex items-center gap-4 hover:text-live transition-colors">
+                <span class="w-6 text-center text-gray-500 font-score text-lg">{{ p.number }}</span>
+                <img [src]="'https://media.api-sports.io/football/players/' + p.playerId + '.png'" onerror="this.src='https://via.placeholder.com/150?text=Avatar'" class="w-8 h-8 rounded-full object-cover border border-ink/10" [alt]="p.name">
+                <span class="font-medium">{{ p.name }}</span>
+              </a>
+              <div *ngIf="!p.playerId" class="flex items-center gap-4">
+                <span class="w-6 text-center text-gray-500 font-score text-lg">{{ p.number }}</span>
+                <img [src]="'https://media.api-sports.io/football/players/' + p.playerId + '.png'" onerror="this.src='https://via.placeholder.com/150?text=Avatar'" class="w-8 h-8 rounded-full object-cover border border-ink/10" [alt]="p.name">
+                <span class="font-medium">{{ p.name }}</span>
+              </div>
+              <span class="text-xs text-gray-500 w-12 text-center truncate" [title]="p.position">{{ getPositionKey(p.position) | translate }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PREDICTION TAB -->
+    <div *ngIf="activeTab === 'Prediction'" class="space-y-12 animate-fade-in-up">
+      <div *ngIf="!prediction" class="text-center py-20 text-gray-500 tracking-widest uppercase text-sm">
+        {{ 'match.noPrediction' | translate }}
+      </div>
+      
+      <div *ngIf="prediction" class="space-y-10">
+        <div class="border border-ink/10 bg-surface p-8 rounded-xl">
+          <div class="text-xs text-gray-500 tracking-widest uppercase mb-2">{{ 'match.winner_prediction' | translate }}</div>
+          <div class="text-3xl font-bold text-ink uppercase">{{ prediction.winner?.name || ('match.draw' | translate) }}</div>
+          <div class="text-ink/60 mt-2">{{ prediction.winner?.comment }}</div>
+          
+          <div class="mt-8">
+            <div class="text-xs text-gray-500 tracking-widest uppercase mb-4">{{ 'match.win_probability' | translate }}</div>
+            <div class="flex h-2 bg-ink/10 overflow-hidden rounded-full">
+              <div class="bg-ink/70" [style.width]="prediction.percent?.home"></div>
+              <div class="bg-gray-600" [style.width]="prediction.percent?.draw"></div>
+              <div class="bg-ink/25" [style.width]="prediction.percent?.away"></div>
+            </div>
+            <div class="flex justify-between mt-3 text-xs font-bold tracking-widest">
+              <span>{{ 'match.home' | translate | uppercase }} {{ prediction.percent?.home }}</span>
+              <span class="text-gray-500">{{ 'match.draw' | translate | uppercase }} {{ prediction.percent?.draw }}</span>
+              <span class="text-gray-400">{{ 'match.away' | translate | uppercase }} {{ prediction.percent?.away }}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div class="border border-ink/10 bg-surface p-6 rounded-xl">
+            <div class="text-xs text-gray-500 tracking-widest uppercase mb-2">{{ 'match.prediction.advice' | translate }}</div>
+            <div class="text-lg font-medium">{{ prediction.advice }}</div>
+          </div>
+          <div class="border border-ink/10 bg-surface p-6 rounded-xl">
+            <div class="text-xs text-gray-500 tracking-widest uppercase mb-2">{{ 'match.expected_goals' | translate }}</div>
+            <div class="flex justify-between items-end">
+              <span class="text-4xl font-score font-bold">{{ prediction.goals?.home || '-' }}</span>
+              <span class="text-4xl font-score font-bold text-gray-500">{{ prediction.goals?.away || '-' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ODDS TAB -->
+    <div *ngIf="activeTab === 'Odds'" class="space-y-12 animate-fade-in-up">
+      <div *ngIf="oddsGroups.length === 0" class="text-center py-20 text-gray-500 tracking-widest uppercase text-sm">
+        {{ 'match.noOdds' | translate }}
+      </div>
+      
+      <div *ngIf="oddsGroups.length > 0">
+        <!-- Category tabs -->
+        <div
+          class="sticky z-30 -mx-4 px-4 md:mx-0 md:px-0 py-2 bg-canvas/95 backdrop-blur-xl border-b border-ink/10"
+          [style.top]="oddsCatStickyTop()"
+        >
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="shrink-0 w-9 h-9 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-colors text-ink/70 hover:text-ink focus-ring disabled:opacity-30 disabled:hover:bg-white/5"
+              (click)="scrollOddsCats('left')"
+              [disabled]="!canScrollOddsLeft()"
+              aria-label="Scroll tabs left"
+            >
+              ‹
+            </button>
+
+            <div
+              #oddsCatScroller
+              class="flex-1 flex items-center gap-2 overflow-x-auto whitespace-nowrap no-scrollbar scroll-smooth"
+              (scroll)="onOddsCatScroll()"
+            >
+              <button
+                *ngFor="let cat of oddsCategories"
+                type="button"
+                (click)="setOddsCategory(cat.key)"
+                class="px-4 py-2 rounded-full text-[11px] font-bold tracking-widest uppercase border transition-colors"
+                [ngClass]="{
+                  'bg-live/10 border-live/30 text-live': oddsCategory === cat.key,
+                  'bg-surface border-ink/10 text-ink/55 hover:text-ink hover:bg-brand/25': oddsCategory !== cat.key
+                }"
+              >
+                {{ cat.labelKey | translate }} <span class="opacity-70">({{ cat.count }})</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              class="shrink-0 w-9 h-9 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition-colors text-ink/70 hover:text-ink focus-ring disabled:opacity-30 disabled:hover:bg-white/5"
+              (click)="scrollOddsCats('right')"
+              [disabled]="!canScrollOddsRight()"
+              aria-label="Scroll tabs right"
+            >
+              ›
+            </button>
+          </div>
+        </div>
+
+        <!-- Grouped bets (grid layout) -->
+        <!-- Max 2 columns to avoid squeezing labels on smaller/medium screens -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div
+            *ngFor="let g of visibleOddsGroups()"
+            class="border border-ink/10 bg-surface rounded-2xl p-5 h-full flex flex-col"
+          >
+            <div class="flex items-start gap-2">
+              <div class="flex-1 min-w-0 text-ink font-bold tracking-wide text-sm sm:text-base leading-snug break-words">
+                {{ getOddsNameKey(g.betName) | translate }}
+              </div>
+              <button
+                *ngIf="isRtgBet(g.betName)"
+                type="button"
+                class="shrink-0 mt-[2px] w-6 h-6 rounded-full border border-ink/15 bg-surface hover:bg-brand/25 text-ink/70 hover:text-ink transition-colors flex items-center justify-center focus-ring"
+                [title]="'match.odds.rtg_tooltip' | translate"
+                aria-label="RTG info"
+              >
+                i
+              </button>
+            </div>
+
+            <!-- Values (grid) -->
+            <!-- On small screens keep 1 column to avoid squeezing labels into initials -->
+            <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div
+                *ngFor="let v of g.values"
+                class="border border-ink/10 rounded-xl p-3 hover:bg-brand/25 transition-colors"
+              >
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex-1 min-w-0">
+                    <!-- Player markets: show avatar/monogram next to player name -->
+                    <ng-container *ngIf="g.category === 'players'; else normalOddValue">
+                      <ng-container *ngIf="!isNoGoalscorer(v.value); else noGoalscorer">
+                        <ng-container *ngIf="playerIdForOddsValue(v.value) as pid; else playerFallback">
+                          <a
+                            [routerLink]="['/players', pid]"
+                            class="flex items-center gap-2 min-w-0 text-[13px] sm:text-sm text-ink/70 hover:text-live transition-colors"
+                            [title]="v.value"
+                          >
+                            <img
+                              [src]="playerAvatarById(pid)"
+                              onerror="this.src='https://via.placeholder.com/64?text=Avatar'"
+                              class="w-6 h-6 rounded-full object-cover border border-ink/10 shrink-0"
+                              [alt]="v.value"
+                            />
+                            <span class="truncate">{{ v.value }}</span>
+                          </a>
+                        </ng-container>
+                        <ng-template #playerFallback>
+                          <div class="flex items-center gap-2 min-w-0 text-[13px] sm:text-sm text-ink/70" [title]="v.value">
+                            <div
+                              class="w-6 h-6 rounded-full bg-brand/25 border border-ink/10 flex items-center justify-center text-[10px] font-bold text-ink/70 shrink-0"
+                            >
+                              {{ playerMonogram(v.value) }}
+                            </div>
+                            <span class="truncate">{{ v.value }}</span>
+                          </div>
+                        </ng-template>
+                      </ng-container>
+                      <ng-template #noGoalscorer>
+                        <div class="text-[13px] sm:text-sm text-ink/70 truncate" [title]="formatOddsValue(v.value, translationService)">
+                          {{ formatOddsValue(v.value, translationService) }}
+                        </div>
+                      </ng-template>
+                    </ng-container>
+                    <ng-template #normalOddValue>
+                      <div class="text-[13px] sm:text-sm text-ink/70 truncate" [title]="formatOddsValue(v.value, translationService)">
+                        {{ formatOddsValue(v.value, translationService) }}
+                      </div>
+                    </ng-template>
+                  </div>
+
+                  <div class="text-right shrink-0 min-w-[72px]">
+                    <!-- Make odds a bit smaller to prioritize label readability -->
+                    <div class="text-sm sm:text-base font-score font-bold text-live leading-none">{{ v.bestOddRaw || '-' }}</div>
+                    <button
+                      type="button"
+                      class="mt-1 text-[9px] sm:text-[10px] text-ink/55 tracking-widest uppercase underline underline-offset-2 hover:text-ink focus-ring rounded"
+                      (click)="openOddsSources(g, v)"
+                    >
+                      {{ v.offers.length }} {{ 'match.odds.offers' | translate }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <app-odds-sources-modal
+          [open]="oddsSourcesOpen()"
+          [betTitle]="oddsSourcesBetTitle()"
+          [valueTitle]="oddsSourcesValueTitle()"
+          [offers]="oddsSourcesOffers()"
+          [bestOddRaw]="oddsSourcesBestOddRaw()"
+          (close)="closeOddsSources()"
+        />
+      </div>
+    </div>
+
+    <!-- H2H TAB -->
+    <div *ngIf="activeTab === 'H2H'" class="space-y-10 animate-fade-in-up">
+      <div *ngIf="!h2h?.length" class="text-center py-20 text-gray-500 tracking-widest uppercase text-sm">
+        {{ 'match.noH2H' | translate }}
+      </div>
+
+      <div *ngIf="h2h?.length" class="space-y-8">
+        <div class="border border-ink/10 bg-surface p-6 rounded-xl">
+          <div class="text-xs text-gray-500 tracking-widest uppercase mb-6">{{ 'match.h2h' | translate }}</div>
+          <div class="grid grid-cols-3 gap-4 text-center">
+            <div>
+              <div class="text-3xl font-score font-bold">{{ h2hStats.homeWins }}</div>
+              <a [routerLink]="['/teams', match.homeTeamId]" class="text-xs text-ink/55 tracking-widest uppercase hover:text-ink transition-colors">
+                {{ match.homeTeamName }}
+              </a>
+            </div>
+            <div>
+              <div class="text-3xl font-score font-bold text-gray-300">{{ h2hStats.draws }}</div>
+              <div class="text-xs text-gray-500 tracking-widest uppercase">{{ 'match.draw' | translate }}</div>
+            </div>
+            <div>
+              <div class="text-3xl font-score font-bold">{{ h2hStats.awayWins }}</div>
+              <a [routerLink]="['/teams', match.awayTeamId]" class="text-xs text-ink/55 tracking-widest uppercase hover:text-ink transition-colors">
+                {{ match.awayTeamName }}
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="border border-ink/10 bg-surface rounded-xl overflow-hidden">
+          <app-match-card *ngFor="let m of h2h" [match]="m"></app-match-card>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

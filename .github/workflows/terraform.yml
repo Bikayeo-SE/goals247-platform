@@ -1,0 +1,198 @@
+name: Provision Infrastructure (Terraform)
+
+# Deployment is started by hand: this public copy has no cloud credentials.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Terraform Action to perform'
+        required: true
+        default: 'apply'
+        type: choice
+        options:
+          - plan
+          - apply
+          - destroy
+
+permissions:
+  contents: read
+
+env:
+  # Using default Singapore region if not specified
+  TENCENTCLOUD_REGION: ${{ vars.TENCENTCLOUD_REGION || 'ap-singapore' }}
+  TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET || 'mainapp-tfstate-12345678' }}
+
+jobs:
+  plan:
+    name: Terraform Plan
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      TENCENTCLOUD_SECRET_ID: ${{ vars.TENCENTCLOUD_SECRET_ID }}
+      TENCENTCLOUD_SECRET_KEY: ${{ vars.TENCENTCLOUD_SECRET_KEY }}
+      # Optional: JSON list of CIDRs, e.g. ["1.2.3.4/32"] or ["0.0.0.0/0"]
+      TF_VAR_mongo_allowed_cidr_blocks: ${{ vars.MONGO_ALLOWED_CIDRS || '[]' }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.8.0"
+
+      - name: Ensure COS bucket exists
+        run: |
+          pip install -q cos-python-sdk-v5
+          python3 << 'PYEOF'
+          import os
+          from qcloud_cos import CosConfig, CosS3Client, CosServiceError
+
+          config = CosConfig(
+              Region=os.environ["TENCENTCLOUD_REGION"],
+              SecretId=os.environ["TENCENTCLOUD_SECRET_ID"],
+              SecretKey=os.environ["TENCENTCLOUD_SECRET_KEY"],
+          )
+          client = CosS3Client(config)
+          bucket = os.environ["COS_BUCKET"]
+
+          try:
+              client.head_bucket(Bucket=bucket)
+              print(f"Bucket {bucket} already exists")
+          except CosServiceError as e:
+              # Tencent Cloud returns 'NoSuchResource' or 'NoSuchBucket'
+              if e.get_error_code() in ["NoSuchBucket", "NoSuchResource"]:
+                  client.create_bucket(Bucket=bucket)
+                  print(f"Created bucket {bucket}")
+              else:
+                  raise
+          PYEOF
+        env:
+          COS_BUCKET: ${{ env.TF_STATE_BUCKET }}
+
+      - name: Terraform Init
+        working-directory: ./terraform
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="region=${{ env.TENCENTCLOUD_REGION }}"
+
+      - name: Terraform Format
+        working-directory: ./terraform
+        run: terraform fmt -check
+
+      - name: Terraform Plan
+        working-directory: ./terraform
+        run: terraform plan -input=false -no-color -out=tfplan
+
+      - name: Upload Plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfplan
+          path: terraform/tfplan
+          retention-days: 5
+
+  apply:
+    name: Terraform Apply
+    runs-on: ubuntu-latest
+    needs: plan
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event.inputs.action != 'plan')
+    environment: production
+    permissions:
+      contents: read
+      actions: write
+    env:
+      TENCENTCLOUD_SECRET_ID: ${{ vars.TENCENTCLOUD_SECRET_ID }}
+      TENCENTCLOUD_SECRET_KEY: ${{ vars.TENCENTCLOUD_SECRET_KEY }}
+      # Optional: JSON list of CIDRs, e.g. ["1.2.3.4/32"] or ["0.0.0.0/0"]
+      TF_VAR_mongo_allowed_cidr_blocks: ${{ vars.MONGO_ALLOWED_CIDRS || '[]' }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.8.0"
+          terraform_wrapper: false
+
+      - name: Download Plan
+        if: github.event.inputs.action != 'destroy'
+        uses: actions/download-artifact@v4
+        with:
+          name: tfplan
+          path: terraform
+
+      - name: Terraform Init
+        working-directory: ./terraform
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ env.TF_STATE_BUCKET }}" \
+            -backend-config="region=${{ env.TENCENTCLOUD_REGION }}"
+
+      - name: Terraform Apply
+        if: github.event.inputs.action != 'destroy'
+        working-directory: ./terraform
+        run: terraform apply -input=false -auto-approve tfplan
+
+      - name: Terraform Destroy
+        if: github.event.inputs.action == 'destroy'
+        working-directory: ./terraform
+        run: terraform destroy -input=false -auto-approve
+
+      - name: Read Terraform Outputs
+        id: tf
+        if: github.event.inputs.action != 'destroy'
+        working-directory: ./terraform
+        run: |
+          echo "cvm_ip=$(terraform output -raw public_ip)" >> "$GITHUB_OUTPUT"
+          echo "cvm_private_ip=$(terraform output -raw private_ip)" >> "$GITHUB_OUTPUT"
+          echo "ssh_user=$(terraform output -raw ssh_username)" >> "$GITHUB_OUTPUT"
+          echo "ssh_key<<EOF" >> "$GITHUB_OUTPUT"
+          terraform output -raw ssh_private_key >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+          
+          echo "streamer_cvm_ip=$(terraform output -raw streamer_public_ip)" >> "$GITHUB_OUTPUT"
+          echo "streamer_cvm_private_ip=$(terraform output -raw streamer_private_ip)" >> "$GITHUB_OUTPUT"
+          echo "streamer_ssh_key<<EOF" >> "$GITHUB_OUTPUT"
+          terraform output -raw streamer_ssh_private_key >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+
+      - name: Sync CVM Variables to GitHub Environment
+        if: github.event.inputs.action != 'destroy'
+        run: |
+          # Use the GitHub CLI to update repository Variables (not Secrets)
+          ORG="${{ github.repository_owner }}"
+          REPO="${{ github.repository }}"
+          ENV_NAME="production"
+          
+          # Create the environment if it does not exist yet
+          gh api --method PUT "repos/$REPO/environments/$ENV_NAME" >/dev/null
+
+          # Update the MainApp Variables
+          echo "Syncing CVM_HOST: ${{ steps.tf.outputs.cvm_ip }}"
+          gh variable set CVM_HOST --repo "$REPO" --env "$ENV_NAME" --body "${{ steps.tf.outputs.cvm_ip }}"
+          echo "Syncing CVM_PRIVATE_IP: ${{ steps.tf.outputs.cvm_private_ip }}"
+          gh variable set CVM_PRIVATE_IP --repo "$REPO" --env "$ENV_NAME" --body "${{ steps.tf.outputs.cvm_private_ip }}"
+          echo "Syncing CVM_USER: ${{ steps.tf.outputs.ssh_user }}"
+          gh variable set CVM_USER --repo "$REPO" --env "$ENV_NAME" --body "${{ steps.tf.outputs.ssh_user }}"
+          
+          # Update the CVM SSH key (a Variable rather than a Secret, so it can be inspected while debugging)
+          echo "Syncing CVM_SSH_PRIVATE_KEY"
+          gh variable set CVM_SSH_PRIVATE_KEY --repo "$REPO" --env "$ENV_NAME" --body "${{ steps.tf.outputs.ssh_key }}"
+
+          # Update the Streamer Portal Variables
+          echo "Syncing STREAMER_CVM_HOST: ${{ steps.tf.outputs.streamer_cvm_ip }}"
+          gh variable set STREAMER_CVM_HOST --repo "$REPO" --env "$ENV_NAME" --body "${{ steps.tf.outputs.streamer_cvm_ip }}"
+          echo "Syncing STREAMER_CVM_PRIVATE_IP: ${{ steps.tf.outputs.streamer_cvm_private_ip }}"
+          gh variable set STREAMER_CVM_PRIVATE_IP --repo "$REPO" --env "$ENV_NAME" --body "${{ steps.tf.outputs.streamer_cvm_private_ip }}"
+          echo "Syncing STREAMER_CVM_USER: ${{ steps.tf.outputs.ssh_user }}"
+          gh variable set STREAMER_CVM_USER --repo "$REPO" --env "$ENV_NAME" --body "${{ steps.tf.outputs.ssh_user }}"
+
+          # Update the Streamer SSH key (as a Variable)
+          echo "Syncing STREAMER_CVM_SSH_PRIVATE_KEY"
+          gh variable set STREAMER_CVM_SSH_PRIVATE_KEY --repo "$REPO" --env "$ENV_NAME" --body "${{ steps.tf.outputs.streamer_ssh_key }}"
+
+          echo "✅ Successfully synced all CVM variables (visible for debugging)!"
+        env:
+          GH_TOKEN: ${{ github.token }}

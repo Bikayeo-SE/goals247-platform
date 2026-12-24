@@ -1,0 +1,69 @@
+<div class="livestream-list-container">
+  <div class="header-actions">
+    <h1 class="page-title">{{ 'livestream.title' | translate }}</h1>
+  </div>
+
+  <div *ngIf="loading()" class="loading-state">
+    <div class="spinner"></div>
+    <p>{{ 'livestream.loading_rooms' | translate }}</p>
+  </div>
+
+  <div *ngIf="error()" class="error-state">
+    <p>{{ (error() || '') | translate }}</p>
+    <button (click)="loadRooms()" class="retry-btn">{{ 'common.retry' | translate }}</button>
+  </div>
+
+  <div *ngIf="!loading() && !error() && rooms().length === 0" class="empty-state">
+    <p>{{ 'livestream.no_live_rooms' | translate }}</p>
+  </div>
+
+  <div *ngIf="!loading() && !error() && rooms().length > 0" class="room-grid">
+    <div *ngFor="let room of rooms()" class="room-card" [routerLink]="['/livestream', room.id]">
+      <div class="thumbnail-wrapper">
+        <img [src]="room.thumbnailUrl || '/assets/images/default-livestream.svg'" alt="{{ room.name }}" class="thumbnail" onerror="this.src='/assets/images/default-livestream.svg'">
+        
+        <!-- Live Badge -->
+        <span class="live-badge" *ngIf="room.isActive">LIVE</span>
+        
+        <!-- Viewer Count -->
+        <span class="viewer-count">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          {{ room.viewers || 0 }}
+        </span>
+        
+        <!-- Team Info Overlay (if match) -->
+        <div class="match-overlay" *ngIf="room.homeTeam && room.awayTeam">
+          <div class="team-logos">
+            <img *ngIf="room.homeTeamLogo" [src]="room.homeTeamLogo" alt="{{ room.homeTeam }}" class="team-logo logo-safe">
+            <div class="match-status">
+              <span class="status-badge">{{ room.matchStatus === 'NS' ? 'Soon' : room.matchStatus === 'FT' ? 'FT' : room.matchStatus }}</span>
+            </div>
+            <img *ngIf="room.awayTeamLogo" [src]="room.awayTeamLogo" alt="{{ room.awayTeam }}" class="team-logo logo-safe">
+          </div>
+        </div>
+      </div>
+      
+      <div class="room-info">
+        <!-- Match Info if available -->
+        <div *ngIf="room.homeTeam && room.awayTeam" class="match-info">
+          <div class="teams-info">
+            <span class="team-name">{{ room.homeTeam }}</span>
+            <span class="match-score">{{ room.matchScore }}</span>
+            <span class="team-name">{{ room.awayTeam }}</span>
+          </div>
+          <p class="match-meta">
+            <span *ngIf="room.matchTime" class="match-time">{{ room.matchTime }}</span>
+            <span *ngIf="room.venueName" class="venue">{{ room.venueName }}</span>
+          </p>
+        </div>
+        
+        <!-- Room Info -->
+        <h3 class="room-name">{{ room.name || ('livestream.unnamed_room' | translate) }}</h3>
+        <p class="room-nickname">
+          <img [src]="room.avatarUrl || '/assets/avatars/default-avatar.svg'" alt="Avatar" class="avatar-inline" onerror="this.src='/assets/avatars/default-avatar.svg'">
+          {{ room.nickname || '-' }}
+        </p>
+      </div>
+    </div>
+  </div>
+</div>

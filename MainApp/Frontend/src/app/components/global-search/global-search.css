@@ -1,0 +1,170 @@
+.gs-overlay{
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgb(var(--c-ink) / 0.25);
+  backdrop-filter: blur(10px);
+  display: grid;
+  place-items: start center;
+  padding: 18px 14px;
+}
+
+.gs-panel{
+  width: min(720px, 100%);
+  margin-top: 10vh;
+  border-radius: 22px;
+  border: 1px solid rgb(var(--c-ink) / 0.14);
+  background: rgb(var(--c-surface) / 0.92);
+  box-shadow: 0 30px 90px rgb(var(--c-ink) / 0.20);
+  overflow: hidden;
+}
+
+.gs-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding: 14px 14px 10px;
+  border-bottom: 1px solid rgb(var(--c-ink) / 0.10);
+  background: linear-gradient(90deg, rgb(var(--c-brand) / 0.85), rgb(var(--c-surface) / 0.85));
+}
+
+.gs-kicker{
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgb(var(--c-ink) / 0.70);
+}
+
+.gs-close{
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--c-ink) / 0.12);
+  background: rgb(var(--c-surface));
+  color: rgb(var(--c-ink) / 0.70);
+  display:grid;
+  place-items:center;
+}
+
+.gs-inputWrap{
+  position: relative;
+  padding: 12px 14px;
+}
+
+.gs-icon{
+  position:absolute;
+  left: 26px;
+  top: 24px;
+  width: 18px;
+  height: 18px;
+  color: rgb(var(--c-ink) / 0.45);
+}
+
+.gs-input{
+  width: 100%;
+  height: 48px;
+  padding: 0 12px 0 42px;
+  border-radius: 14px;
+  border: 1px solid rgb(var(--c-ink) / 0.12);
+  background: rgb(var(--c-surface));
+  color: rgb(var(--c-ink));
+  font-weight: 650;
+}
+
+.gs-body{
+  padding: 8px 14px 14px;
+}
+
+.gs-empty{
+  padding: 18px 6px;
+  color: rgb(var(--c-ink) / 0.55);
+  font-size: 13px;
+}
+
+.gs-list{
+  display:flex;
+  flex-direction:column;
+  gap: 8px;
+  max-height: min(54vh, 520px);
+  overflow:auto;
+  padding-right: 2px;
+}
+
+.gs-item{
+  width: 100%;
+  display:flex;
+  align-items:center;
+  gap: 10px;
+  padding: 12px 12px;
+  border-radius: 16px;
+  border: 1px solid rgb(var(--c-ink) / 0.10);
+  background: rgb(var(--c-surface));
+  text-align:left;
+}
+
+.gs-item:hover{
+  background: rgb(var(--c-brand) / 0.35);
+  border-color: rgb(var(--c-live) / 0.28);
+}
+
+.gs-item--active{
+  background: rgb(var(--c-brand) / 0.45);
+  border-color: rgb(var(--c-live) / 0.32);
+}
+
+.gs-badge{
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgb(var(--c-ink) / 0.55);
+  background: rgb(var(--c-brand) / 0.55);
+  border: 1px solid rgb(var(--c-ink) / 0.10);
+  padding: 6px 8px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+
+.gs-main{ min-width:0; flex:1; }
+.gs-title{ font-weight: 800; color: rgb(var(--c-ink) / 0.90); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.gs-sub{ margin-top: 2px; font-size: 12px; color: rgb(var(--c-ink) / 0.55); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+.gs-img{
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  object-fit: contain;
+  border: 1px solid rgb(var(--c-ink) / 0.10);
+  background: rgb(var(--c-surface));
+  flex: 0 0 auto;
+}
+
+.gs-foot{
+  display:flex;
+  flex-wrap:wrap;
+  gap: 10px 8px;
+  align-items:center;
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid rgb(var(--c-ink) / 0.10);
+  color: rgb(var(--c-ink) / 0.55);
+  font-size: 12px;
+}
+
+.gs-footKey{
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 8px;
+  border: 1px solid rgb(var(--c-ink) / 0.12);
+  background: rgb(var(--c-surface));
+  color: rgb(var(--c-ink) / 0.70);
+}
+
+.gs-footText{ margin-right: 10px; }
+
+@media (prefers-reduced-motion: reduce){
+  .gs-overlay{ backdrop-filter: none; }
+}
+

@@ -1,0 +1,45 @@
+<div class="flex flex-col gap-8">
+  <div class="glass-panel rounded-2xl p-6 border border-ink/10">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div>
+        <div class="text-[10px] tracking-[0.35em] uppercase text-ink/60 font-bold">{{ 'world_cup.section.teams' | translate }}</div>
+        <h2 class="text-2xl md:text-3xl font-bold mt-2">{{ 'world_cup.tab.teams' | translate }}</h2>
+        <p class="text-ink/55 text-sm mt-2">{{ 'world_cup.teams_hint' | translate }}</p>
+      </div>
+
+      <div class="w-full md:w-80">
+        <label class="block text-[10px] text-ink/55 font-bold tracking-widest uppercase mb-2">{{ 'teams.search' | translate }}</label>
+        <div class="relative">
+          <input type="text" [(ngModel)]="searchTerm" (keyup.enter)="search()" [placeholder]="'teams.searchPlaceholder' | translate" class="w-full bg-surface border border-ink/10 rounded-lg py-3 px-4 pl-12 text-ink focus:outline-none focus:border-live transition-colors">
+          <svg class="w-5 h-5 absolute left-4 top-3.5 text-ink/45" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="teamService.loading()" class="flex justify-center items-center py-16">
+    <div class="w-12 h-12 border-4 border-ink/15 border-t-live rounded-full animate-spin"></div>
+  </div>
+
+  <div *ngIf="!teamService.loading() && teamService.teams().length === 0" class="glass-panel rounded-2xl p-12 text-center text-ink/55 font-score tracking-widest uppercase border border-ink/10">
+    {{ 'teams.no_data' | translate }}
+  </div>
+
+  <div *ngIf="!teamService.loading() && teamService.teams().length > 0" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+    <a *ngFor="let team of teamService.teams()" [routerLink]="['/teams', team.id]" class="group relative bg-surface border border-ink/10 rounded-2xl p-6 hover:bg-brand/25 hover:border-live/40 transition-all duration-300 cursor-pointer overflow-hidden flex flex-col items-center text-center">
+      <div class="absolute inset-0 bg-gradient-to-b from-transparent to-brand/40 z-0"></div>
+      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 bg-brand/40 rounded-full blur-2xl group-hover:bg-live/15 transition-colors duration-500 z-0"></div>
+      <div class="relative z-10 flex flex-col items-center">
+        <span class="logo-plate w-20 h-20 md:w-24 md:h-24 p-2 md:p-3">
+          <img [src]="team.logo" class="logo-safe group-hover:scale-110 transition-transform duration-500" [alt]="team.name">
+        </span>
+        <h3 class="text-lg md:text-xl font-bold mt-4 tracking-tight group-hover:text-live transition-colors">{{ team.name }}</h3>
+        <div class="flex items-center justify-center gap-3 mt-3 text-xs text-ink/60 font-medium">
+          <span *ngIf="team.country" class="truncate">{{ team.country }}</span>
+          <span *ngIf="team.founded" class="truncate">{{ team.founded }}</span>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+

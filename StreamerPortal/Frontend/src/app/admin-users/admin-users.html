@@ -1,0 +1,225 @@
+<div class="min-h-screen bg-[#0a0a0a] text-white selection:bg-white selection:text-black">
+  <app-header role="Admin"></app-header>
+
+  <main class="max-w-7xl mx-auto px-8 py-16">
+    <div class="animate-fade-in">
+      <div class="flex items-end justify-between gap-6 mb-10">
+        <h1 class="text-5xl font-bold tracking-tight">{{ 'nav.users' | translate }}</h1>
+      </div>
+
+      <div *ngIf="loading" class="animate-pulse space-y-6">
+        <div class="h-10 bg-[#222] w-1/3"></div>
+        <div class="h-96 bg-[#222] w-full"></div>
+      </div>
+
+      <div *ngIf="!loading && errorKey" class="text-red-500 text-sm font-medium mb-8">
+        {{ errorKey | translate }}
+      </div>
+
+      <section *ngIf="!loading">
+        <div *ngIf="users.length === 0" class="text-[#888] text-lg">
+          {{ 'admin.users_empty' | translate }}
+        </div>
+
+        <div *ngIf="users.length > 0" class="overflow-x-auto">
+          <table class="w-full text-left text-sm whitespace-nowrap">
+            <thead>
+              <tr class="text-[#888] uppercase tracking-wider">
+                <th class="font-medium pb-6 pr-8">{{ 'admin.username' | translate }}</th>
+                <th class="font-medium pb-6 pr-8">{{ 'admin.nickname' | translate }}</th>
+                <th class="font-medium pb-6 pr-8">{{ 'admin.email' | translate }}</th>
+                <th class="font-medium pb-6 pr-8">{{ 'admin.role' | translate }}</th>
+                <th class="font-medium pb-6 pr-8">{{ 'admin.profile' | translate }}</th>
+                <th class="font-medium pb-6 text-right">{{ 'admin.action' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#222]">
+              <tr *ngFor="let u of users" class="group hover:bg-[#111] transition-colors">
+                <td class="py-6 pr-8 font-medium text-lg">
+                  <div class="flex items-center gap-3">
+                    <img class="w-9 h-9 rounded-full border border-[#333] bg-[#0a0a0a] object-cover" [src]="u.avatarUrl || '/assets/avatars/default-avatar.svg'" alt="Avatar">
+                    <span>{{ u.username }}</span>
+                  </div>
+                </td>
+                <td class="py-6 pr-8 text-[#ddd]">{{ u.nickname || '-' }}</td>
+                <td class="py-6 pr-8 text-[#888]">{{ u.email || '-' }}</td>
+                <td class="py-6 pr-8 text-[#888]">{{ u.role }}</td>
+                <td class="py-6 pr-8 text-[#888]">{{ u.profileComplete ? ('admin.profile_state_ok' | translate) : ('admin.profile_state_missing' | translate) }}</td>
+                <td class="py-6 text-right">
+                  <button
+                    (click)="openEdit(u)"
+                    class="text-[#888] hover:text-white transition-colors underline decoration-[#333] underline-offset-4"
+                  >
+                    {{ 'admin.edit' | translate }}
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div *ngIf="editingUser" class="fixed inset-0 z-50 flex items-center justify-center">
+      <div class="absolute inset-0 bg-black/70" (click)="closeEdit()"></div>
+      <div class="relative w-full max-w-3xl mx-6 bg-[#0a0a0a] border border-[#333] p-8">
+        <div class="flex items-start justify-between gap-6 mb-8">
+          <div class="min-w-0">
+            <div class="text-sm text-[#888] uppercase tracking-widest">{{ 'admin.edit_user_title' | translate }}</div>
+            <div class="flex items-center gap-3 mt-2">
+              <img class="w-10 h-10 rounded-full border border-[#333] bg-[#0a0a0a] object-cover" [src]="editingUser.avatarUrl || '/assets/avatars/default-avatar.svg'" alt="Avatar">
+              <div class="text-2xl font-semibold truncate">{{ editingUser.username }}</div>
+            </div>
+          </div>
+          <button (click)="closeEdit()" class="text-[#888] hover:text-white transition-colors">{{ 'common.close' | translate }}</button>
+        </div>
+
+        <div *ngIf="errorKey" class="text-red-500 text-sm font-medium mb-6">
+          {{ errorKey | translate }}
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-2">
+            <label class="block text-sm font-medium text-[#888]">{{ 'profile.name' | translate }}</label>
+            <input
+              type="text"
+              name="editName"
+              [(ngModel)]="editName"
+              class="w-full bg-transparent border-b border-[#333] pb-3 text-lg focus:outline-none focus:border-white transition-colors"
+            >
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-sm font-medium text-[#888]">{{ 'profile.nickname' | translate }}</label>
+            <input
+              type="text"
+              name="editNickname"
+              [(ngModel)]="editNickname"
+              class="w-full bg-transparent border-b border-[#333] pb-3 text-lg focus:outline-none focus:border-white transition-colors"
+            >
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-sm font-medium text-[#888]">{{ 'profile.birthday' | translate }}</label>
+            <input
+              type="date"
+              name="editBirthday"
+              [(ngModel)]="editBirthday"
+              class="w-full bg-transparent border-b border-[#333] pb-3 text-lg focus:outline-none focus:border-white transition-colors"
+            >
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-sm font-medium text-[#888]">{{ 'profile.email' | translate }}</label>
+            <input
+              type="email"
+              name="editEmail"
+              [(ngModel)]="editEmail"
+              class="w-full bg-transparent border-b border-[#333] pb-3 text-lg focus:outline-none focus:border-white transition-colors"
+            >
+          </div>
+        </div>
+
+        <div class="mt-10 border-t border-[#222] pt-8">
+          <div class="flex items-start justify-between gap-6 mb-6">
+            <div class="min-w-0">
+              <div class="text-sm text-[#888] uppercase tracking-widest">{{ 'rate.title' | translate }}</div>
+              <div class="text-lg font-semibold mt-2">
+                {{ 'rate.current' | translate }}:
+                <span class="ml-2 text-[#ddd]">{{ rateText(rateCurrent?.ratePerHour ?? null) }}</span>
+                <span *ngIf="rateCurrent?.effectiveFromUtc" class="ml-2 text-[#888]">
+                  · {{ rateCurrent?.effectiveFromUtc | date:'short' }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div *ngIf="rateErrorKey" class="text-red-500 text-sm font-medium mb-6">
+            {{ rateErrorKey | translate }}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-end">
+            <div class="space-y-2">
+              <label class="block text-sm font-medium text-[#888]">{{ 'rate.rate_per_hour' | translate }}</label>
+              <input
+                type="number"
+                step="0.01"
+                name="addRatePerHour"
+                [(ngModel)]="addRatePerHour"
+                class="w-full bg-transparent border-b border-[#333] pb-3 text-lg focus:outline-none focus:border-white transition-colors"
+                placeholder="0.00"
+              >
+            </div>
+
+            <div class="space-y-2">
+              <label class="block text-sm font-medium text-[#888]">{{ 'rate.effective_from' | translate }}</label>
+              <input
+                type="datetime-local"
+                name="addEffectiveFrom"
+                [(ngModel)]="addEffectiveFrom"
+                class="w-full bg-transparent border-b border-[#333] pb-3 text-lg focus:outline-none focus:border-white transition-colors"
+              >
+            </div>
+
+            <button
+              (click)="addRate()"
+              [disabled]="rateLoading"
+              class="bg-white text-black py-3 px-5 text-base font-semibold hover:bg-[#ccc] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {{ rateLoading ? ('common.saving' | translate) : ('rate.add' | translate) }}
+            </button>
+          </div>
+
+          <div class="mt-10">
+            <div class="text-sm text-[#888] uppercase tracking-widest mb-4">{{ 'rate.history' | translate }}</div>
+
+            <div *ngIf="rateLoading" class="animate-pulse space-y-4">
+              <div class="h-8 bg-[#222] w-1/3"></div>
+              <div class="h-40 bg-[#222] w-full"></div>
+            </div>
+
+            <div *ngIf="!rateLoading && rateHistory.length === 0" class="text-[#888] text-base">
+              {{ 'rate.no_data' | translate }}
+            </div>
+
+            <div *ngIf="!rateLoading && rateHistory.length > 0" class="overflow-x-auto">
+              <table class="w-full text-left text-sm whitespace-nowrap">
+                <thead>
+                  <tr class="text-[#888] uppercase tracking-wider">
+                    <th class="font-medium pb-4 pr-8">{{ 'rate.rate_per_hour' | translate }}</th>
+                    <th class="font-medium pb-4 pr-8">{{ 'rate.effective_from' | translate }}</th>
+                    <th class="font-medium pb-4">{{ 'rate.created_at' | translate }}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#222]">
+                  <tr *ngFor="let r of rateHistory" class="group hover:bg-[#111] transition-colors">
+                    <td class="py-4 pr-8 text-[#ddd]">{{ rateText(r.ratePerHour) }}</td>
+                    <td class="py-4 pr-8 text-[#888]">{{ r.effectiveFromUtc | date:'short' }}</td>
+                    <td class="py-4 text-[#888]">{{ r.createdAtUtc | date:'short' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-10 flex items-center gap-4">
+          <button
+            (click)="saveEdit()"
+            [disabled]="loading"
+            class="bg-white text-black py-3 px-5 text-base font-semibold hover:bg-[#ccc] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {{ loading ? ('common.saving' | translate) : ('common.save' | translate) }}
+          </button>
+          <button
+            (click)="closeEdit()"
+            [disabled]="loading"
+            class="px-4 py-3 border border-[#333] text-[#888] hover:text-white hover:border-white transition-colors text-base disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {{ 'common.cancel' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>

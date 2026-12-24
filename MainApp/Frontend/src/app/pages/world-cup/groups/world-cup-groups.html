@@ -1,0 +1,144 @@
+<div class="flex flex-col gap-10">
+  <div class="glass-panel rounded-2xl p-6 border border-ink/10">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div>
+        <div class="text-[10px] tracking-[0.35em] uppercase text-ink/60 font-bold">{{ 'world_cup.section.groups' | translate }}</div>
+        <h2 class="text-2xl md:text-3xl font-bold mt-2">{{ 'world_cup.tab.groups' | translate }}</h2>
+        <p class="text-ink/55 text-sm mt-2">{{ 'world_cup.groups_hint' | translate }}</p>
+      </div>
+
+      <div class="flex gap-3 items-end" *ngIf="wc.league()?.availableSeasons?.length">
+        <div class="w-40">
+          <label class="block text-[10px] text-ink/55 font-bold tracking-widest uppercase mb-2">{{ 'standings.season' | translate }}</label>
+          <select [ngModel]="wc.season()" (ngModelChange)="wc.setSeason($event)" class="w-full bg-surface border border-ink/10 text-ink text-xs rounded-lg focus:ring-0 focus:border-ink/30 px-4 py-3 appearance-none font-bold tracking-widest uppercase cursor-pointer transition-colors hover:bg-brand/25">
+            <option *ngFor="let s of wc.league()!.availableSeasons" [value]="s.year">{{ s.year }}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <section class="lg:col-span-2">
+      <div class="flex items-center gap-3 mb-5">
+        <span class="w-1 h-6 bg-live rounded-full"></span>
+        <h3 class="text-xl font-bold uppercase tracking-wide">{{ 'nav.standings' | translate }}</h3>
+      </div>
+
+      <div *ngIf="bestThirdEnabled() && bestThirdPlaced().length" class="mb-8">
+        <div class="flex items-center justify-between gap-4 mb-4">
+          <h4 class="text-sm font-bold tracking-widest uppercase text-ink/70">{{ 'world_cup.best_third.title' | translate }}</h4>
+          <div class="text-[10px] font-bold tracking-widest uppercase text-live">{{ 'world_cup.best_third.qualified' | translate }}</div>
+        </div>
+
+        <div class="glass-panel rounded-2xl overflow-hidden border border-ink/10">
+          <div class="min-w-full">
+            <div class="grid grid-cols-12 gap-2 sm:gap-4 p-3 sm:p-4 border-b border-ink/10 text-[10px] sm:text-xs font-bold text-ink/45 uppercase tracking-widest min-w-[640px] md:min-w-full">
+              <div class="col-span-1 text-center">{{ 'standings.rank' | translate }}</div>
+              <div class="col-span-2">{{ 'world_cup.group' | translate }}</div>
+              <div class="col-span-6">{{ 'standings.team' | translate }}</div>
+              <div class="col-span-1 text-center">{{ 'standings.played' | translate }}</div>
+              <div class="col-span-1 text-center">{{ 'standings.gd' | translate }}</div>
+              <div class="col-span-1 text-center">{{ 'standings.points' | translate }}</div>
+            </div>
+
+            <div class="flex flex-col min-w-[640px] md:min-w-full">
+              <div *ngFor="let rank of bestThirdPlaced(); let i = index" class="grid grid-cols-12 gap-2 sm:gap-4 p-3 sm:p-4 border-b border-ink/10 items-center hover:bg-brand/25 transition-colors group">
+                <div class="col-span-1 text-center font-score text-xl sm:text-2xl" [ngClass]="rank.qualified ? 'text-live' : 'text-ink/40'">
+                  {{ i + 1 }}
+                </div>
+                <div class="col-span-2 text-[10px] font-bold tracking-widest uppercase text-ink/55 truncate" [title]="rank.group">{{ rank.group }}</div>
+                <a [routerLink]="['/teams', rank.teamId]" class="col-span-6 flex items-center gap-2 sm:gap-3 hover:text-live transition-colors">
+                  <img [src]="'https://media.api-sports.io/football/teams/' + rank.teamId + '.png'" class="w-6 h-6 sm:w-8 sm:h-8 object-contain logo-safe">
+                  <span class="font-bold text-sm sm:text-base group-hover:text-live transition-colors truncate" [title]="rank.teamName">{{ rank.teamName }}</span>
+                </a>
+                <div class="col-span-1 text-center font-score text-lg sm:text-xl">{{ rank.all.played || 0 }}</div>
+                <div class="col-span-1 text-center font-score text-lg sm:text-xl" [ngClass]="{'text-live': rank.goalsDiff > 0, 'text-accent': rank.goalsDiff < 0}">
+                  {{ rank.goalsDiff > 0 ? '+' : '' }}{{ rank.goalsDiff }}
+                </div>
+                <div class="col-span-1 text-center font-score text-xl sm:text-2xl font-bold" [ngClass]="rank.qualified ? 'text-live' : ''">{{ rank.points }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ng-container *ngIf="standingsByGroup().length; else noStandings">
+        <div *ngFor="let group of standingsByGroup()" class="glass-panel rounded-2xl overflow-hidden border border-ink/10 mb-8">
+          <div class="px-4 py-3 border-b border-ink/10 bg-brand/35">
+            <h4 class="text-sm font-bold tracking-widest uppercase text-ink/90">{{ group.group }}</h4>
+          </div>
+          <div class="min-w-full">
+            <div class="grid grid-cols-12 gap-2 sm:gap-4 p-3 sm:p-4 border-b border-ink/10 text-[10px] sm:text-xs font-bold text-ink/45 uppercase tracking-widest min-w-[640px] md:min-w-full">
+              <div class="col-span-1 text-center">{{ 'standings.rank' | translate }}</div>
+              <div class="col-span-6">{{ 'standings.team' | translate }}</div>
+              <div class="col-span-1 text-center">{{ 'standings.played' | translate }}</div>
+              <div class="col-span-1 text-center">{{ 'standings.gd' | translate }}</div>
+              <div class="col-span-1 text-center">{{ 'standings.points' | translate }}</div>
+              <div class="col-span-2 text-center hidden md:block">{{ 'standings.form' | translate }}</div>
+            </div>
+
+            <div class="flex flex-col min-w-[640px] md:min-w-full">
+              <div *ngFor="let rank of group.teams" class="grid grid-cols-12 gap-2 sm:gap-4 p-3 sm:p-4 border-b border-ink/10 items-center hover:bg-brand/25 transition-colors group">
+                <div class="col-span-1 text-center font-score text-xl sm:text-2xl" [ngClass]="{'text-live': rank.rank <= 2, 'text-accent': rank.rank >= 3}">
+                  {{ rank.rank }}
+                </div>
+                <a [routerLink]="['/teams', rank.teamId]" class="col-span-6 flex items-center gap-2 sm:gap-3 hover:text-live transition-colors">
+                  <img [src]="'https://media.api-sports.io/football/teams/' + rank.teamId + '.png'" class="w-6 h-6 sm:w-8 sm:h-8 object-contain logo-safe">
+                  <span class="font-bold text-sm sm:text-base group-hover:text-live transition-colors truncate" [title]="rank.teamName">{{ rank.teamName }}</span>
+                </a>
+                <div class="col-span-1 text-center font-score text-lg sm:text-xl">{{ rank.all.played || 0 }}</div>
+                <div class="col-span-1 text-center font-score text-lg sm:text-xl" [ngClass]="{'text-live': rank.goalsDiff > 0, 'text-accent': rank.goalsDiff < 0}">
+                  {{ rank.goalsDiff > 0 ? '+' : '' }}{{ rank.goalsDiff }}
+                </div>
+                <div class="col-span-1 text-center font-score text-xl sm:text-2xl font-bold">{{ rank.points }}</div>
+                <div class="col-span-2 hidden md:flex justify-center gap-1">
+                  <ng-container *ngIf="rank.form">
+                    <div *ngFor="let f of rank.form.split('')" class="w-6 h-6 rounded flex items-center justify-center text-xs font-bold" [ngClass]="{'bg-live/20 text-live': f === 'W','bg-ink/10 text-ink/70': f === 'D','bg-accent/20 text-accent': f === 'L'}">
+                      {{ f }}
+                    </div>
+                  </ng-container>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <ng-template #noStandings>
+        <div class="glass-panel rounded-2xl p-12 text-center text-ink/55 font-score tracking-widest uppercase border border-ink/10">
+          {{ 'standings.no_data' | translate }}
+        </div>
+      </ng-template>
+    </section>
+
+    <aside class="lg:col-span-1">
+      <div class="flex items-center gap-3 mb-5">
+        <span class="w-1 h-6 bg-accent rounded-full"></span>
+        <h3 class="text-xl font-bold uppercase tracking-wide">{{ 'standings.top_scorers' | translate }}</h3>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-4 border border-ink/10" *ngIf="topScorers().length; else noScorers">
+        <div class="space-y-3">
+          <div *ngFor="let scorer of topScorers(); let i = index" class="flex items-center gap-3 rounded-xl bg-surface border border-ink/10 px-4 py-3 cursor-pointer hover:bg-brand/25 transition-colors" (click)="goPlayer(scorer.playerId)">
+            <div class="w-6 text-center font-score text-2xl text-ink/25">{{ i + 1 }}</div>
+            <div class="w-10 h-10 rounded-full overflow-hidden border border-ink/10 bg-surface shrink-0">
+              <img [src]="scorer.playerPhoto" class="w-full h-full object-cover">
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-bold truncate">{{ scorer.playerName || ('common.unknown' | translate) }}</div>
+              <div class="text-xs text-ink/55 truncate cursor-pointer hover:text-ink transition-colors" (click)="goTeam($event, scorer.teamId)">{{ scorer.teamName || ('common.unknown' | translate) }}</div>
+            </div>
+            <div class="font-score text-2xl font-bold text-live">{{ scorer.goals }}</div>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noScorers>
+        <div class="glass-panel rounded-2xl p-12 text-center text-ink/55 font-score tracking-widest uppercase border border-ink/10">
+          {{ 'world_cup.no_scorers' | translate }}
+        </div>
+      </ng-template>
+    </aside>
+  </div>
+</div>

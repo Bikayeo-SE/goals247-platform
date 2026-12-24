@@ -1,0 +1,18 @@
+<app-header></app-header>
+<app-global-loading></app-global-loading>
+<!-- Skip to content (A11y) -->
+<a
+  href="#main"
+  class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[9999] focus:px-4 focus:py-2 focus:rounded-full focus:bg-ink focus:text-brand focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-live/60"
+>
+  Skip to main content
+</a>
+
+<app-global-search></app-global-search>
+
+<app-live-matches-strip></app-live-matches-strip>
+
+<main id="main" class="min-h-screen bg-canvas text-ink font-body pb-24 md:pb-10">
+  <router-outlet></router-outlet>
+</main>
+<app-livestream-mini-player></app-livestream-mini-player>
